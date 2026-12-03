@@ -22,6 +22,11 @@ Where this project is going, and why. Keep this file up to date as decisions cha
 | D8 | Devices | **Mainly mobile**, so the app is designed mobile-first and installable as a home-screen web app (PWA). |
 | D9 | Video and other input | **In the app**, including embedded YouTube or other sources. |
 | D10 | Roadmap | This file is the roadmap. |
+| D11 | Backend | **Supabase** is approved. |
+| D12 | Videos | **The project owner provides the videos** (format in Phase 5). |
+| D13 | Bagrut sources | Align Phase 7 with the **2025 and 2026** 3-point exams. |
+| D14 | Images | **OpenMoji** approved, licence CC BY-SA 4.0 (credit shown in the app and the README). |
+| D15 | Timeline | No fixed date: **as soon as possible**, delivered in releases (§3a). |
 
 ---
 
@@ -94,7 +99,9 @@ Needed before anything else can scale.
 
 ### Phase 1 — Accounts and teacher dashboard (L)
 
-- **Backend:** recommended **Supabase** (Postgres, login, row-level security, free tier). The front end stays static on GitHub Pages. Firebase is the alternative.
+- **Backend: Supabase** (D11): Postgres, login, row-level security, free tier. The front end stays static on GitHub Pages.
+  - Setup needed from the project owner: create the Supabase project and share its URL and public (anon) key. Those two are safe in the front end. The service-role key must **never** go into this repo, which is public.
+  - Access rules are enforced in the database with row-level security: a student sees only their own data, a teacher only their own classes.
 - **Student login built for minors:** the teacher creates a class and gets a join code. Students sign in with the class code, a username, and a picture password or PIN. **No student email.** Collect the least personal data possible, and confirm with the school's privacy rules before launch.
 - **Teacher dashboard (mobile-friendly, also used on desktop):**
   - Classes and roster: create, join codes, reset a student's PIN.
@@ -170,7 +177,8 @@ The bulk of learning time, according to the framework.
   - Curated clips per level and theme, embedded **in the app** with the privacy-enhanced YouTube player (`youtube-nocookie.com`) and English captions forced on.
   - Each clip comes with a short task: before (key words), during (spot or tick), after (a few questions).
   - Teachers can add clips to a class playlist.
-  - Embeds work only for videos whose owners allow embedding. Teachers curate, and students can't search YouTube from the app.
+  - Embeds work only for videos whose owners allow embedding. Students can't search YouTube from the app.
+  - **The project owner provides the clips (D12).** For each clip, send: link, optional start and end time, level (beginner / basic / bagrut), theme, and any key words or questions you want asked. A spreadsheet is fine; it gets converted into `content/videos/*.json`. Missing tasks are drafted by the project and reviewed by you.
 - Progress counts texts read and minutes listened.
 
 ### Phase 6 — Output (M)
@@ -188,7 +196,9 @@ The bulk of learning time, according to the framework.
 
 ### Phase 7 — 3-point bagrut layer (L)
 
-- Map skills and content to the **Ministry of Education's current 3-point English requirements**. Confirm the exact modules, text types and oral-exam format with the teacher before building, because the requirements change from year to year.
+- Align with the **2025 and 2026 3-point exams** (D13). Analyse them for text types and lengths, question types, vocabulary level, writing tasks and the oral-exam format, and write the results into `docs/bagrut-analysis.md`.
+  - The exam papers themselves should **not** be committed: the repo is public and the papers belong to the Ministry of Education. Keep them private and commit only the analysis and our own original practice items written in the same format.
+  - The papers need to be supplied (PDF), or this session's network needs access to the Ministry's site to fetch them.
 - Reading-comprehension question types and strategies (main idea, details, vocabulary in context, reference words), timed only as an option.
 - Writing tasks in the exam format.
 - Oral exam practice: personal questions, describing a picture, and topic project prompts, with record-and-compare.
@@ -199,6 +209,19 @@ The bulk of learning time, according to the framework.
 - Progress view: **words known**, texts read, per-skill bars.
 - Replace childish rank icons and items.
 - Make grammar tips part of the lesson flow, not hidden behind 💡.
+
+---
+
+### 3a. Release plan (D15: as soon as possible)
+
+Each release is usable on its own by a class.
+
+| Release | Contains | Result |
+|---|---|---|
+| **R1 — Classroom pilot** | Phase 0 + Phase 1 + quick wins | Students log in on phones, current content with kinder rules and Hebrew read-aloud, teacher dashboard live. |
+| **R2 — Near-beginner path** | Phase 2 + Phase 3 (spaced repetition, first 500 words, OpenMoji images) | Placement test, phonics from letter sounds to decodable texts, daily review. |
+| **R3 — English-first and input** | Phase 4 + Phase 5 (owner's videos and first graded stories) | Hebrew-interference mini-lessons, read-along stories, video tasks. |
+| **R4 — Bagrut ready** | Phase 3 to 1,000 words + Phase 6 + Phase 7 | Writing and speaking tasks, exam-format practice and readiness score. |
 
 ---
 
@@ -265,7 +288,9 @@ Error tags: `to-be, article, adj-order, tense-continuous, tense-perfect, pron-th
 
 ## 6. Images (D6)
 
-Recommended, in order:
+**Decision (D14): OpenMoji.** Credit line in the app's About screen and in the README: “Emoji graphics by OpenMoji – the open-source emoji and icon project. License: CC BY-SA 4.0.” Any OpenMoji SVG we edit is shared under the same licence.
+
+Sources, in order:
 
 1. **[OpenMoji](https://openmoji.org)**: about 4,000 open-source SVG icons in one consistent style, which suits teens and isn't childish. Licence **CC BY-SA 4.0**: requires credit, and changed versions must keep the same licence. Bundle the SVGs you use with the app, so it works offline.
 2. **[Twemoji](https://github.com/jdecked/twemoji)**: SVG emoji graphics, licence **CC BY 4.0** (credit required). A good source for everyday objects.
@@ -288,11 +313,13 @@ Avoid stock photo sites for core vocabulary: their licences and styles vary, and
 
 ## 8. Open questions
 
-1. Backend: is Supabase OK, or does the school need a specific platform (e.g. Google or Microsoft school accounts)?
-2. Who curates the video playlists and checks the graded texts, a teacher or the project?
-3. Which bagrut materials or past exams can we use to align Phase 7?
-4. Are OpenMoji's credit requirements (CC BY-SA) acceptable?
-5. Target dates: a school-year start or a specific term?
+Resolved: backend (D11), videos (D12), bagrut sources (D13), images (D14), timeline (D15).
+
+Still open:
+
+1. Who reviews the graded texts and word lists for level and content? (Default: the project drafts them and the project owner approves.)
+2. Supply the 2025 and 2026 exam papers, or allow network access to the Ministry's site (Phase 7).
+3. Supabase project URL and public key (Release 1).
 
 ---
 
