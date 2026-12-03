@@ -1,0 +1,451 @@
+{
+  "version": 2,
+  "ranks": [
+    {
+      "xp": 0,
+      "title": "אפס",
+      "en": "Zero",
+      "icon": "🔅"
+    },
+    {
+      "xp": 60,
+      "title": "מתחיל",
+      "en": "Beginner",
+      "icon": "🚶"
+    },
+    {
+      "xp": 200,
+      "title": "לומד",
+      "en": "Learner",
+      "icon": "🧭"
+    },
+    {
+      "xp": 450,
+      "title": "מדבר",
+      "en": "Speaker",
+      "icon": "🎤"
+    },
+    {
+      "xp": 800,
+      "title": "מתקדם",
+      "en": "Advanced",
+      "icon": "🚀"
+    },
+    {
+      "xp": 1300,
+      "title": "שוטף",
+      "en": "Fluent",
+      "icon": "⚡"
+    },
+    {
+      "xp": 2000,
+      "title": "גיבור",
+      "en": "Hero",
+      "icon": "🦸"
+    }
+  ],
+  "units": [
+    {
+      "id": "abc1",
+      "title": "האלף-בית האנגלי (A–M)",
+      "icon": "🔤",
+      "kind": "letters",
+      "tip": {
+        "he": "באנגלית כותבים משמאל לימין. לכל אות יש שם (איך קוראים לה) וצליל (איך היא נשמעת במילה)."
+      },
+      "items": [
+        "abc1.a",
+        "abc1.b",
+        "abc1.c",
+        "abc1.d",
+        "abc1.e",
+        "abc1.f",
+        "abc1.g",
+        "abc1.h",
+        "abc1.i",
+        "abc1.j",
+        "abc1.k",
+        "abc1.l",
+        "abc1.m"
+      ]
+    },
+    {
+      "id": "abc2",
+      "title": "האלף-בית האנגלי (N–Z)",
+      "icon": "🔡",
+      "kind": "letters",
+      "tip": {
+        "he": "יש 26 אותיות באנגלית. האותיות A, E, I, O, U הן תנועות (vowels) — הן נותנות את הצליל \"א/אה/אי/או/או\"."
+      },
+      "items": [
+        "abc2.n",
+        "abc2.o",
+        "abc2.p",
+        "abc2.q",
+        "abc2.r",
+        "abc2.s",
+        "abc2.t",
+        "abc2.u",
+        "abc2.v",
+        "abc2.w",
+        "abc2.x",
+        "abc2.y",
+        "abc2.z"
+      ]
+    },
+    {
+      "id": "greet",
+      "title": "ברכות ונימוסים",
+      "icon": "👋",
+      "kind": "words",
+      "tip": {
+        "he": "Hello = שלום (בפגישה), Goodbye = שלום (בפרידה). Please ו-Thank you הן המילים הכי חשובות באנגלית!"
+      },
+      "items": [
+        "greet.hello",
+        "greet.hi",
+        "greet.goodbye",
+        "greet.please",
+        "greet.thank-you",
+        "greet.yes",
+        "greet.no",
+        "greet.sorry",
+        "greet.excuse-me",
+        "greet.good-morning",
+        "greet.good-night",
+        "greet.welcome"
+      ]
+    },
+    {
+      "id": "numbers",
+      "title": "מספרים",
+      "icon": "🔢",
+      "kind": "words",
+      "tip": {
+        "he": "המספרים 13–19 נגמרים ב-teen (טִין): thirteen, fourteen... העשרות נגמרות ב-ty: twenty, thirty."
+      },
+      "items": [
+        "numbers.one",
+        "numbers.two",
+        "numbers.three",
+        "numbers.four",
+        "numbers.five",
+        "numbers.six",
+        "numbers.seven",
+        "numbers.eight",
+        "numbers.nine",
+        "numbers.ten",
+        "numbers.twenty",
+        "numbers.hundred"
+      ]
+    },
+    {
+      "id": "colors",
+      "title": "צבעים",
+      "icon": "🎨",
+      "kind": "words",
+      "tip": {
+        "he": "באנגלית שם התואר בא לפני שם העצם: a red car = מכונית אדומה."
+      },
+      "items": [
+        "colors.red",
+        "colors.blue",
+        "colors.green",
+        "colors.yellow",
+        "colors.black",
+        "colors.white",
+        "colors.orange",
+        "colors.pink",
+        "colors.purple",
+        "colors.brown",
+        "colors.gray"
+      ]
+    },
+    {
+      "id": "family",
+      "title": "משפחה ואנשים",
+      "icon": "👨‍👩‍👧",
+      "kind": "words",
+      "tip": {
+        "he": "בשביל \"שלי\" אומרים my לפני המילה: my mother = אמא שלי."
+      },
+      "items": [
+        "family.mother",
+        "family.father",
+        "family.brother",
+        "family.sister",
+        "family.cousin",
+        "family.friend",
+        "family.man",
+        "family.woman",
+        "family.boy",
+        "family.girl",
+        "family.family",
+        "family.children"
+      ]
+    },
+    {
+      "id": "food",
+      "title": "אוכל ושתייה",
+      "icon": "🍎",
+      "kind": "words",
+      "tip": {
+        "he": "לפני מילה שמתחילה בתנועה משתמשים ב-an: an apple, an egg. אחרת a: a banana."
+      },
+      "items": [
+        "food.water",
+        "food.bread",
+        "food.apple",
+        "food.milk",
+        "food.coffee",
+        "food.tea",
+        "food.egg",
+        "food.cheese",
+        "food.chicken",
+        "food.rice",
+        "food.juice",
+        "food.breakfast"
+      ]
+    },
+    {
+      "id": "animals",
+      "title": "חיות",
+      "icon": "🐶",
+      "kind": "words",
+      "tip": {
+        "he": "רבים באנגלית: מוסיפים s בסוף. a cat → two cats. יש יוצאי דופן: mouse → mice."
+      },
+      "items": [
+        "animals.dog",
+        "animals.cat",
+        "animals.bird",
+        "animals.fish",
+        "animals.horse",
+        "animals.cow",
+        "animals.lion",
+        "animals.monkey",
+        "animals.elephant",
+        "animals.mouse",
+        "animals.snake"
+      ]
+    },
+    {
+      "id": "home",
+      "title": "בבית ובעיר",
+      "icon": "🏠",
+      "kind": "words",
+      "tip": {
+        "he": "the = ה׳ הידיעה. the house = הבית. a house = בית (כלשהו)."
+      },
+      "items": [
+        "home.house",
+        "home.door",
+        "home.window",
+        "home.table",
+        "home.chair",
+        "home.bed",
+        "home.car",
+        "home.street",
+        "home.school",
+        "home.shop",
+        "home.city",
+        "home.book"
+      ]
+    },
+    {
+      "id": "verbs",
+      "title": "פעלים בסיסיים",
+      "icon": "🏃",
+      "kind": "words",
+      "tip": {
+        "he": "פועל בסיסי באנגלית בא עם to: to eat = לאכול. אחרי I/you/we/they משתמשים בו כמו שהוא: I eat."
+      },
+      "items": [
+        "verbs.eat",
+        "verbs.drink",
+        "verbs.go",
+        "verbs.come",
+        "verbs.see",
+        "verbs.want",
+        "verbs.like",
+        "verbs.have",
+        "verbs.speak",
+        "verbs.read",
+        "verbs.write",
+        "verbs.sleep",
+        "verbs.work",
+        "verbs.learn"
+      ]
+    },
+    {
+      "id": "tobe",
+      "title": "אני, אתה, הוא — הפועל to be",
+      "icon": "🧍",
+      "kind": "sentences",
+      "tip": {
+        "he": "בעברית אומרים \"אני שמח\". באנגלית חייבים פועל: I am happy. I → am, he/she/it → is, you/we/they → are."
+      },
+      "items": [
+        "tobe.i-am-happy",
+        "tobe.you-are-my-friend",
+        "tobe.he-is-tall",
+        "tobe.she-is-a-teacher",
+        "tobe.it-is-cold",
+        "tobe.we-are-a-family",
+        "tobe.they-are-students",
+        "tobe.i-am-not-tired",
+        "tobe.the-game-is-fun",
+        "tobe.my-name-is-dan"
+      ]
+    },
+    {
+      "id": "present",
+      "title": "משפטים בהווה",
+      "icon": "💬",
+      "kind": "sentences",
+      "tip": {
+        "he": "בהווה פשוט, אחרי he/she/it מוסיפים s לפועל: I like → she likes. שלילה: I do not (don't) like."
+      },
+      "items": [
+        "present.i-like-apples",
+        "present.she-has-a-cat",
+        "present.we-drink-water",
+        "present.he-works-in-a-shop",
+        "present.they-live-in-a-big-house",
+        "present.i-speak-english",
+        "present.i-do-not-eat-meat",
+        "present.my-sister-reads-books",
+        "present.i-want-a-cup-of-coffee",
+        "present.the-children-go-to-school"
+      ]
+    },
+    {
+      "id": "questions",
+      "title": "שאלות",
+      "icon": "❓",
+      "kind": "sentences",
+      "tip": {
+        "he": "מילות שאלה: What = מה, Where = איפה, Who = מי, When = מתי, Why = למה, How = איך."
+      },
+      "items": [
+        "questions.what-is-your-name",
+        "questions.how-are-you",
+        "questions.where-are-you-from",
+        "questions.how-old-are-you",
+        "questions.where-is-the-bathroom",
+        "questions.what-time-is-it",
+        "questions.do-you-speak-english",
+        "questions.how-much-is-it",
+        "questions.can-you-help-me",
+        "questions.why-are-you-sad"
+      ]
+    },
+    {
+      "id": "now",
+      "title": "מה קורה עכשיו (ing)",
+      "icon": "⏳",
+      "kind": "sentences",
+      "tip": {
+        "he": "כדי לומר שמשהו קורה ממש עכשיו: am/is/are + פועל + ing. I am eating = אני אוכל (עכשיו)."
+      },
+      "items": [
+        "now.i-am-reading-a-book",
+        "now.she-is-cooking-dinner",
+        "now.they-are-playing-football",
+        "now.it-is-raining",
+        "now.we-are-watching-a-movie",
+        "now.he-is-sleeping-now",
+        "now.are-you-listening-to-me",
+        "now.i-am-learning-english",
+        "now.the-baby-is-crying",
+        "now.what-are-you-doing"
+      ]
+    },
+    {
+      "id": "past",
+      "title": "עבר",
+      "icon": "📜",
+      "kind": "sentences",
+      "tip": {
+        "he": "בעבר פשוט מוסיפים ed: work → worked. יש פעלים חריגים: go → went, eat → ate, see → saw, have → had."
+      },
+      "items": [
+        "past.i-went-to-the-beach",
+        "past.she-ate-a-sandwich",
+        "past.we-saw-a-good-movie",
+        "past.he-worked-all-day",
+        "past.they-visited-their-family",
+        "past.i-was-tired-yesterday",
+        "past.we-were-at-home",
+        "past.i-did-not-sleep-well",
+        "past.did-you-call-me",
+        "past.i-had-a-great-time"
+      ]
+    },
+    {
+      "id": "future",
+      "title": "עתיד ותוכניות",
+      "icon": "🚀",
+      "kind": "sentences",
+      "tip": {
+        "he": "עתיד: will + פועל (I will help). לתוכניות: am/is/are going to + פועל (I am going to travel)."
+      },
+      "items": [
+        "future.i-will-call-you-tomorrow",
+        "future.it-will-be-hot-today",
+        "future.we-are-going-to-travel-to-london",
+        "future.she-will-help-you",
+        "future.i-am-going-to-study-tonight",
+        "future.will-you-come-to-the-party",
+        "future.i-will-not-be-late",
+        "future.they-are-going-to-buy-a-car",
+        "future.see-you-next-week",
+        "future.i-hope-it-will-be-fun"
+      ]
+    },
+    {
+      "id": "travel",
+      "title": "בחו״ל — שדה תעופה ומסעדה",
+      "icon": "✈️",
+      "kind": "sentences",
+      "tip": {
+        "he": "כדי לבקש בנימוס אומרים I would like (I'd like) במקום I want. זה נשמע הרבה יותר מנומס."
+      },
+      "items": [
+        "travel.i-would-like-a-table-for-two",
+        "travel.can-i-see-the-menu-please",
+        "travel.the-check-please",
+        "travel.where-is-my-gate",
+        "travel.here-is-my-passport",
+        "travel.i-have-a-reservation",
+        "travel.how-do-i-get-to-the-train-station",
+        "travel.is-breakfast-included",
+        "travel.i-am-allergic-to-nuts",
+        "travel.could-you-speak-more-slowly"
+      ]
+    },
+    {
+      "id": "hero",
+      "title": "שיחה כמו גיבור",
+      "icon": "🦸",
+      "kind": "sentences",
+      "tip": {
+        "he": "דוברי אנגלית משתמשים הרבה בביטויים מוכנים. תלמד אותם כמו \"חתיכה אחת\" — זה סוד השטף!"
+      },
+      "items": [
+        "hero.nice-to-meet-you",
+        "hero.it-depends-on-the-weather",
+        "hero.i-have-been-living-here-for-five-years",
+        "hero.if-i-had-more-time-i-would-travel",
+        "hero.i-am-looking-forward-to-seeing-you",
+        "hero.what-do-you-do-for-a-living",
+        "hero.i-am-not-sure-what-you-mean",
+        "hero.let-me-think-about-it",
+        "hero.that-makes-sense",
+        "hero.i-could-not-agree-more",
+        "hero.thanks-for-your-help",
+        "hero.have-a-nice-day"
+      ]
+    }
+  ]
+}

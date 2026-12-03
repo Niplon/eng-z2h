@@ -76,7 +76,14 @@ A static web game with no build step: `index.html`, `js/data.js` (content), `js/
 Effort: **S** about 1–3 days · **M** about 1–2 weeks · **L** several weeks (often mostly content work).
 Phases are ordered by impact on near-beginners. Phases 3 and 4 can run in parallel with Phase 2 after Phase 1 is done.
 
-### Phase 0 — Foundations, no backend yet (M)
+### Phase 0 — Foundations, no backend yet (M) — ✅ done (December 2026)
+
+Status:
+- **Done:** JSON content with stable ids, item state, the learning-difficulty rules, Hebrew read-aloud with a missing-voice hint, the optional-aid settings, installable app and offline cache, record-and-compare speaking.
+- **Deferred:**
+  - Correcting only the lesson's target pattern needs error tags (Phase 4).
+  - A dyslexia-friendly *font file* isn't bundled yet; there's an extra-spacing mode instead.
+  - Settings are per device until Phase 1 lets teachers set accommodations.
 
 Needed before anything else can scale.
 
@@ -204,7 +211,7 @@ The bulk of learning time, according to the framework.
 - Oral exam practice: personal questions, describing a picture, and topic project prompts, with record-and-compare.
 - A practice-test mode that shows the readiness score on the dashboard.
 
-### Quick wins to do any time (S)
+### Quick wins to do any time (S) — ✅ done
 
 - Progress view: **words known**, texts read, per-skill bars.
 - Replace childish rank icons and items.
@@ -218,7 +225,7 @@ Each release is usable on its own by a class.
 
 | Release | Contains | Result |
 |---|---|---|
-| **R1 — Classroom pilot** | Phase 0 + Phase 1 + quick wins | Students log in on phones, current content with kinder rules and Hebrew read-aloud, teacher dashboard live. |
+| **R1 — Classroom pilot** | Phase 0 ✅ + Phase 1 + quick wins ✅ | Students log in on phones, current content with kinder rules and Hebrew read-aloud, teacher dashboard live. |
 | **R2 — Near-beginner path** | Phase 2 + Phase 3 (spaced repetition, first 500 words, OpenMoji images) | Placement test, phonics from letter sounds to decodable texts, daily review. |
 | **R3 — English-first and input** | Phase 4 + Phase 5 (owner's videos and first graded stories) | Hebrew-interference mini-lessons, read-along stories, video tasks. |
 | **R4 — Bagrut ready** | Phase 3 to 1,000 words + Phase 6 + Phase 7 | Writing and speaking tasks, exam-format practice and readiness score. |

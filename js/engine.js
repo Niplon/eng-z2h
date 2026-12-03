@@ -1,10 +1,45 @@
 /*
- * Pure game logic (no DOM): answer checking, lesson generation, ranks, streaks.
+ * Pure game logic (no DOM): content loading, answer checking, lesson generation,
+ * per-item learning state, ranks, streaks and save-file migration.
  * Works in the browser (window.Z2H_ENGINE) and in Node (module.exports) for tests.
  */
 (function (root) {
-  const LESSONS_PER_UNIT = 3;
-  const LESSON_NAMES = ['לומדים', 'מתרגלים', 'אתגר'];
+  const NEW_PER_LESSON = 4;   // new items introduced per "learn" lesson
+  const MAX_STEPS = 12;       // hard cap on steps per lesson (learning-difficulty friendly)
+  const MAX_BOX = 5;          // Leitner boxes for spaced repetition (Phase 3 schedules them)
+  const KNOWN_BOX = 2;        // an item counts as "known" from this box up
+  const SPEECH_PASS = 0.75;
+
+  // ---------- Content ----------
+
+  /** Join course.json and items.json into units whose `items` are item objects. */
+  function resolveCourse(course, itemsDoc) {
+    const byId = new Map(itemsDoc.items.map(it => [it.id, it]));
+    const units = course.units.map(u => ({
+      ...u,
+      items: u.items.map(id => {
+        const it = byId.get(id);
+        if (!it) throw new Error(`Unknown item id "${id}" in unit "${u.id}"`);
+        return it;
+      })
+    }));
+    return { units, ranks: course.ranks, byId };
+  }
+
+  /** Split n items into nearly-equal chunks of at most NEW_PER_LESSON. */
+  function chunkSizes(n) {
+    const k = Math.max(1, Math.ceil(n / NEW_PER_LESSON));
+    return Array.from({ length: k }, (_, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
+  }
+
+  /** Number of lessons in a unit: one "learn" lesson per chunk + a final challenge. */
+  function lessonCount(unit) { return chunkSizes(unit.items.length).length + 1; }
+  function isChallenge(unit, li) { return li === lessonCount(unit) - 1; }
+
+  function lessonName(unit, li) {
+    if (isChallenge(unit, li)) return 'אתגר';
+    return 'לומדים ' + (li + 1);
+  }
 
   // ---------- Text normalisation & comparison ----------
 
@@ -78,16 +113,13 @@
     return levenshtein(a, b) <= allowed ? 'typo' : 'wrong';
   }
 
-  /**
-   * Score speech-recognition alternatives against the target phrase (0..1).
-   */
+  /** Score speech-recognition alternatives against the target phrase (0..1). */
   function speechScore(alternatives, target) {
     const list = (Array.isArray(alternatives) ? alternatives : [alternatives]).filter(Boolean);
     const t = normalize(target);
     let best = 0;
     for (const alt of list) {
       const n = normalize(alt);
-      // Single letters: accept the common spellings recognisers return.
       if (t.length === 1 && LETTER_SOUNDS[t]) {
         if (LETTER_SOUNDS[t].includes(n) || n.split(' ').includes(t)) return 1;
       }
@@ -95,8 +127,6 @@
     }
     return best;
   }
-
-  const SPEECH_PASS = 0.75;
 
   // ---------- Randomness helpers ----------
 
@@ -122,7 +152,7 @@
 
   function pick(arr, rng) { return arr[Math.floor(rng() * arr.length)]; }
 
-  // ---------- Exercise generation ----------
+  // ---------- Exercise builders ----------
 
   function distractors(item, pool, field, n, rng) {
     const seen = new Set([item[field]]);
@@ -134,9 +164,13 @@
     return out;
   }
 
+  /**
+   * Multiple choice.
+   * dir: 'en2he' read English → pick Hebrew · 'listen' hear English → pick Hebrew
+   *      'he2en' read Hebrew → pick English · 'hear' hear English → pick English (English only)
+   */
   function choice(item, pool, dir, rng) {
-    // dir: 'en2he' (read English, pick Hebrew), 'he2en' (read Hebrew, pick English), 'listen' (hear, pick Hebrew)
-    const field = dir === 'he2en' ? 'en' : 'he';
+    const field = dir === 'he2en' || dir === 'hear' ? 'en' : 'he';
     const options = shuffle([item[field], ...distractors(item, pool, field, 3, rng)], rng);
     return { type: 'choose', dir, item, options, answer: item[field] };
   }
@@ -160,88 +194,145 @@
   }
 
   function match(items, rng) {
-    const pairs = items.slice(0, 5);
+    const pairs = items.slice(0, 4);
     return { type: 'match', pairs, left: shuffle(pairs.map(p => p.en), rng), right: shuffle(pairs.map(p => p.he), rng) };
   }
 
+  const typeEx = (item, dir) => ({ type: 'type', dir, item, answer: item.en });
+  const speakEx = item => ({ type: 'speak', item, answer: item.en });
+
   /**
-   * Build the exercise list for one lesson.
-   * @param unit  unit from data
-   * @param lessonIndex 0..LESSONS_PER_UNIT-1
-   * @param opts  { seed, speech: boolean, pool: extra items for distractors, weak: item.en[] to favour }
+   * Translation-free version of an exercise list (D5: translation is an option).
+   * Hebrew stays on intro cards and tips (explanation); practice becomes English only.
    */
-  function buildLesson(unit, lessonIndex, opts = {}) {
+  function englishOnly(list, pool, rng) {
+    const out = [];
+    for (const ex of list) {
+      if (ex.type === 'choose' && ex.dir !== 'hear') out.push(choice(ex.item, pool, 'hear', rng));
+      else if (ex.type === 'type' && ex.dir === 'he2en') out.push(typeEx(ex.item, 'listen'));
+      else if (ex.type === 'build' && !ex.listen) out.push({ ...ex, listen: true });
+      else if (ex.type === 'match') continue;
+      else out.push(ex);
+    }
+    return out;
+  }
+
+  /**
+   * Build the steps of one lesson.
+   * @param unit resolved unit (items are objects)
+   * @param li   lesson index, 0..lessonCount(unit)-1 (the last one is the challenge)
+   * @param opts { seed, speech: boolean, translation: boolean, pool: extra items for distractors }
+   */
+  function buildLesson(unit, li, opts = {}) {
     const rng = mulberry32(opts.seed != null ? opts.seed : Date.now());
     const speech = opts.speech !== false;
     const pool = unit.items.concat(opts.pool || []);
     const items = unit.items;
-    const half = Math.ceil(items.length / 2);
-    const ex = [];
+    const letters = unit.kind === 'letters';
+    let ex = [];
 
-    // Lesson 0 teaches the first half, lesson 1 the second half, lesson 2 tests everything.
-    const focus = lessonIndex === 0 ? items.slice(0, half)
-      : lessonIndex === 1 ? items.slice(half)
-      : shuffle(items, rng);
-    const all = shuffle(items, rng);
+    if (!isChallenge(unit, li)) {
+      const sizes = chunkSizes(items.length);
+      const start = sizes.slice(0, li).reduce((a, b) => a + b, 0);
+      const focus = items.slice(start, start + sizes[li]);
+      const seenBefore = items.slice(0, start);
 
-    if (unit.kind === 'letters') {
-      if (lessonIndex < 2) focus.forEach(it => ex.push({ type: 'intro', item: it }));
-      for (const it of shuffle(focus, rng)) {
-        const r = rng();
-        if (lessonIndex === 0) ex.push(r < 0.5 ? choice(it, items, 'he2en', rng) : choice(it, items, 'listen', rng));
-        else if (lessonIndex === 1) ex.push(r < 0.5 ? { type: 'type', dir: 'listen', item: it, answer: it.en } : choice(it, items, 'en2he', rng));
-        else ex.push(r < 0.5 && speech ? { type: 'speak', item: it, answer: it.en } : { type: 'type', dir: 'listen', item: it, answer: it.en });
-      }
-      if (lessonIndex === 2) ex.splice(0, ex.length, ...ex.slice(0, 12));
-      return ex;
-    }
+      // The unit's grammar tip opens its first lesson, so explanations are part of the flow.
+      if (li === 0 && unit.tip) ex.push({ type: 'tip', tip: unit.tip, unit: { title: unit.title, icon: unit.icon } });
 
-    if (lessonIndex < 2) {
-      // Teach each new item with an intro card followed by a quick recognition question.
+      // Teach: intro card + quick recognition check for each new item.
       for (const it of focus) {
         ex.push({ type: 'intro', item: it });
-        ex.push(choice(it, pool, rng() < 0.5 ? 'en2he' : 'listen', rng));
+        ex.push(letters ? choice(it, items, rng() < 0.5 ? 'he2en' : 'listen', rng)
+          : choice(it, pool, rng() < 0.5 ? 'en2he' : 'listen', rng));
       }
-      const later = [];
-      for (const it of shuffle(focus, rng).slice(0, 4)) {
-        if (unit.kind === 'sentences') later.push(build(it, pool, rng, lessonIndex === 1 && rng() < 0.5));
-        else later.push(lessonIndex === 0 ? choice(it, pool, 'he2en', rng) : { type: 'type', dir: 'he2en', item: it, answer: it.en });
+
+      // Practice: new items first, a little spiral review of earlier ones.
+      const practiceItems = shuffle(focus, rng).concat(shuffle(seenBefore, rng)).slice(0, 3);
+      const practice = practiceItems.map((it, i) => {
+        if (letters) return typeEx(it, 'listen');
+        if (unit.kind === 'sentences') return build(it, pool, rng, i % 2 === 1);
+        return i === 0 ? choice(it, pool, 'he2en', rng) : typeEx(it, i % 2 ? 'he2en' : 'listen');
+      });
+      if (unit.kind === 'words' && focus.length + seenBefore.length >= 4) {
+        practice[practice.length - 1] = match(shuffle(focus.concat(seenBefore), rng), rng);
       }
-      if (unit.kind === 'words') later.push(match(shuffle(focus, rng), rng));
-      if (speech) later.push({ type: 'speak', item: pick(focus, rng), answer: null });
-      ex.push(...shuffle(later, rng));
+      if (speech) practice.push(speakEx(pick(focus, rng)));
+      ex.push(...shuffle(practice, rng));
     } else {
       // Challenge: production-heavy — typing, dictation, building, speaking.
-      const sel = all.slice(0, 10);
-      sel.forEach((it, i) => {
+      shuffle(items, rng).slice(0, 10).forEach((it, i) => {
         const r = i % 5;
-        if (r === 0) ex.push({ type: 'type', dir: 'he2en', item: it, answer: it.en });
-        else if (r === 1) ex.push({ type: 'type', dir: 'listen', item: it, answer: it.en });
-        else if (r === 2) ex.push(speech ? { type: 'speak', item: it, answer: it.en } : { type: 'type', dir: 'he2en', item: it, answer: it.en });
+        if (letters) ex.push(r % 2 === 0 ? typeEx(it, 'listen') : speech ? speakEx(it) : choice(it, items, 'hear', rng));
+        else if (r === 0) ex.push(typeEx(it, 'he2en'));
+        else if (r === 1) ex.push(typeEx(it, 'listen'));
+        else if (r === 2) ex.push(speech ? speakEx(it) : typeEx(it, 'he2en'));
         else if (r === 3) ex.push(unit.kind === 'sentences' ? build(it, pool, rng, true) : choice(it, pool, 'listen', rng));
         else ex.push(unit.kind === 'sentences' ? build(it, pool, rng, false) : choice(it, pool, 'he2en', rng));
       });
-      if (unit.kind === 'words') ex.splice(5, 0, match(all.slice(5), rng));
     }
-    for (const e of ex) if (e.type === 'speak' && !e.answer) e.answer = e.item.en;
-    return ex;
+
+    if (opts.translation === false) ex = englishOnly(ex, pool, rng);
+    return capSteps(ex);
   }
 
-  /** Review lesson built from words the player got wrong across units. */
+  /** Keep at most MAX_STEPS steps (tip card not counted). Never drop an intro whose check survives. */
+  function capSteps(ex) {
+    const counted = ex.filter(e => e.type !== 'tip').length;
+    let extra = counted - MAX_STEPS;
+    if (extra <= 0) return ex;
+    const out = ex.slice();
+    for (let i = out.length - 1; i >= 0 && extra > 0; i--) {
+      if (!['tip', 'intro'].includes(out[i].type) && !(out[i - 1] && out[i - 1].type === 'intro')) { out.splice(i, 1); extra--; }
+    }
+    return out;
+  }
+
+  /** Review lesson built from items the player got wrong across units. */
   function buildReview(items, opts = {}) {
     const rng = mulberry32(opts.seed != null ? opts.seed : Date.now());
     const speech = opts.speech !== false;
     const pool = items.concat(opts.pool || []);
-    return shuffle(items, rng).slice(0, 10).map((it, i) => {
-      const isSentence = it.en.includes(' ') && it.en.split(' ').length > 2;
+    let ex = shuffle(items, rng).slice(0, 10).map((it, i) => {
+      const isSentence = it.kind === 'sentence';
       switch (i % 4) {
-        case 0: return { type: 'type', dir: 'he2en', item: it, answer: it.en };
+        case 0: return typeEx(it, it.kind === 'letter' ? 'listen' : 'he2en');
         case 1: return isSentence ? build(it, pool, rng, true) : choice(it, pool, 'listen', rng);
-        case 2: return speech ? { type: 'speak', item: it, answer: it.en } : choice(it, pool, 'he2en', rng);
+        case 2: return speech ? speakEx(it) : choice(it, pool, 'hear', rng);
         default: return choice(it, pool, 'he2en', rng);
       }
     });
+    if (opts.translation === false) ex = englishOnly(ex, pool, rng);
+    return ex;
   }
+
+  // ---------- Skills & per-item learning state ----------
+
+  /** Which framework skill an exercise practises. */
+  function skillOf(ex) {
+    if (ex.item && ex.item.kind === 'letter') return 'letters';
+    if (ex.type === 'speak') return 'speaking';
+    if (ex.type === 'type') return 'writing';
+    if (ex.type === 'build') return ex.listen ? 'listening' : 'reading';
+    if (ex.type === 'choose') return ex.dir === 'listen' || ex.dir === 'hear' ? 'listening' : 'vocabulary';
+    return 'vocabulary';
+  }
+
+  /**
+   * Update one item's learning state after an answer.
+   * result: 'correct' | 'typo' | 'wrong' | 'soft' (practised without scoring, e.g. a speaking attempt)
+   */
+  function updateItemState(st, result, now) {
+    const s = { box: 0, seen: 0, correct: 0, wrong: 0, last: 0, ...(st || {}) };
+    s.seen += 1;
+    s.last = now || Date.now();
+    if (result === 'correct' || result === 'typo') { s.correct += 1; s.box = Math.min(MAX_BOX, s.box + 1); }
+    else if (result === 'wrong') { s.wrong += 1; s.box = 1; }
+    else if (s.box === 0) s.box = 1;
+    return s;
+  }
+
+  function isKnown(st) { return !!st && st.box >= KNOWN_BOX; }
 
   // ---------- Scoring, ranks & streaks ----------
 
@@ -275,18 +366,43 @@
   }
 
   /** A lesson is unlocked when the previous lesson (in path order) has at least one star. */
-  function isUnlocked(progress, units, unitIdx, lessonIdx) {
-    if (unitIdx === 0 && lessonIdx === 0) return true;
-    let u = unitIdx, l = lessonIdx - 1;
-    if (l < 0) { u -= 1; l = LESSONS_PER_UNIT - 1; }
+  function isUnlocked(progress, units, ui, li) {
+    if (ui === 0 && li === 0) return true;
+    let u = ui, l = li - 1;
+    if (l < 0) { u -= 1; l = lessonCount(units[u]) - 1; }
     return ((progress[units[u].id] || [])[l] || 0) > 0;
   }
 
+  // ---------- Save-file migration ----------
+
+  /**
+   * Convert a v1 save (3 lessons per unit, weak words keyed by English text) to v2.
+   * Units whose v1 challenge was passed stay complete; partly done units restart
+   * (their lessons were re-cut into shorter ones). XP and streak are kept.
+   */
+  function migrateV1(old, units) {
+    const idByEn = new Map();
+    units.forEach(u => u.items.forEach(it => idByEn.set(it.en, it.id)));
+    const progress = {};
+    for (const u of units) {
+      const arr = (old.progress || {})[u.id];
+      if (arr && arr[2]) progress[u.id] = Array(lessonCount(u)).fill(arr[2]);
+    }
+    const weak = {};
+    for (const [en, n] of Object.entries(old.weak || {})) if (idByEn.has(en)) weak[idByEn.get(en)] = n;
+    return {
+      v: 2, xp: old.xp || 0, streak: old.streak || 0, lastDay: old.lastDay || null, progress, weak, items: {}, skills: {},
+      settings: { ...(old.settings || {}) }
+    };
+  }
+
   const api = {
-    LESSONS_PER_UNIT, LESSON_NAMES, SPEECH_PASS,
+    NEW_PER_LESSON, MAX_STEPS, SPEECH_PASS, KNOWN_BOX,
+    resolveCourse, chunkSizes, lessonCount, isChallenge, lessonName,
     normalize, levenshtein, similarity, checkTyped, speechScore,
-    mulberry32, shuffle, buildLesson, buildReview, tokens,
-    starsFor, xpFor, rankFor, dayKey, updateStreak, isUnlocked
+    mulberry32, shuffle, buildLesson, buildReview, englishOnly, tokens,
+    skillOf, updateItemState, isKnown,
+    starsFor, xpFor, rankFor, dayKey, updateStreak, isUnlocked, migrateV1
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Z2H_ENGINE = api;
