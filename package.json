@@ -1,0 +1,11 @@
+{
+  "name": "eng-z2h",
+  "version": "1.0.0",
+  "description": "Zero to Hero — interactive Hebrew-to-English learning game (reading, listening, typing, speaking)",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "npx --yes serve -l 8080 ."
+  },
+  "license": "MIT"
+}
