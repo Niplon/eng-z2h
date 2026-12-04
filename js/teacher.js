@@ -239,8 +239,17 @@
   async function renderClasses() {
     const main = shell('הכיתות שלי');
     loading(main);
-    const { data, error } = await sb.from('classes').select('id, name, join_code, created_at, students(count)').order('created_at');
+    // Count students from the class_id column only: teachers can't read every column of students (PIN hashes),
+    // so an embedded students(count) is refused.
+    const [cls, stu] = await Promise.all([
+      sb.from('classes').select('id, name, join_code, created_at').order('created_at'),
+      sb.from('students').select('class_id')
+    ]);
+    const error = cls.error || stu.error;
     if (error) return fail(main, error);
+    const counts = {};
+    for (const s of stu.data) counts[s.class_id] = (counts[s.class_id] || 0) + 1;
+    const data = cls.data;
     const name = h('input', { class: 't-input grow', placeholder: 'שם הכיתה (למשל: י׳3 אנגלית)', maxlength: 60, required: true });
     const msg = msgEl();
     main.replaceChildren(
@@ -248,7 +257,7 @@
         h('h2', null, `שלום ${me.display_name} 👋`),
         data.length ? h('div', { class: 'class-list' }, data.map(c => h('a', { class: 'class-item', href: `#/class/${c.id}` },
           h('span', { style: 'font-size:1.6rem' }, '🏫'),
-          h('span', { class: 'grow' }, h('b', null, c.name), h('div', { class: 'muted small' }, `${(c.students[0] || {}).count || 0} תלמידים`)),
+          h('span', { class: 'grow' }, h('b', null, c.name), h('div', { class: 'muted small' }, `${counts[c.id] || 0} תלמידים`)),
           h('span', { class: 'code' }, c.join_code))))
           : h('p', { class: 'muted' }, 'עוד אין כיתות. צרו כיתה ראשונה — התלמידים יצטרפו עם הקוד שלה.')),
       h('div', { class: 'card' },
