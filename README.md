@@ -31,7 +31,17 @@ Speaking exercises use speech recognition where the browser supports it (Chrome,
   - Larger text and extra-spacing options.
 - **Optional aids** (Settings): Hebrew-letter pronunciation guide, translation exercises, challenge mode with hearts.
 - **Progress:** XP, ranks, stars, daily streak, words known, accuracy per skill, and a review of mistakes. Each item's learning state (Leitner box) is tracked for the spaced repetition planned in the roadmap.
-- Progress is saved on the device for now. Student accounts and a teacher dashboard are next; see [`ROADMAP.md`](ROADMAP.md).
+- **Classes:** students join with the class code, a name and a 4-digit PIN (no email). Progress syncs to the teacher and works offline. Guests can still play without an account.
+- **Teacher dashboard** (`teacher.html`):
+  - classes and join links
+  - roster with activity, current stage, words known and minutes practised
+  - each student's skills and difficulties
+  - per-student accommodations the student can't override
+  - PIN reset
+  - the class's hardest items
+  - CSV export
+
+  One-time server setup: [`docs/supabase-setup.md`](docs/supabase-setup.md).
 
 ## Code
 
@@ -41,6 +51,10 @@ Speaking exercises use speech recognition where the browser supports it (Chrome,
 | `content/items.json` | All items, one per line, with stable ids (`unit.slug`) |
 | `js/engine.js` | Pure logic: content loading, answer checking, lesson generation, item state, unlocks, save migration |
 | `js/app.js` | UI, English and Hebrew text-to-speech, speech recognition and recording, persistence |
+| `js/cloud.js`, `js/config.js` | Student accounts and offline-first sync with Supabase |
+| `teacher.html`, `teacher.css`, `js/teacher.js` | Teacher dashboard |
+| `supabase/schema.sql`, `supabase/tests/` | Database tables, row-level security, RPCs, and their security tests |
+| `vendor/supabase.js` | supabase-js v2 (MIT), bundled so the app works offline |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable app and offline cache (bump `VERSION` in `sw.js` on each release) |
 | `tests/engine.test.js` | Engine and content tests (`npm test`) |
 

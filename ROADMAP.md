@@ -104,7 +104,15 @@ Needed before anything else can scale.
 
 **Done when:** v1 content runs from JSON; a lesson never fails a learner; every instruction can be heard in Hebrew; the app installs on Android and iPhone.
 
-### Phase 1 — Accounts and teacher dashboard (L)
+### Phase 1 — Accounts and teacher dashboard (L) — ✅ built (December 2026)
+
+Status: built and tested against a local Postgres that imitates Supabase (41 security checks), and in the browser with a stand-in client. It goes live once the one-time setup in [`docs/supabase-setup.md`](docs/supabase-setup.md) is done.
+
+Changes from the original plan:
+- Student devices sign in **anonymously**, then link to the student by class code, username and PIN. This replaced picture passwords: no email, and one student can use several devices.
+- The per-item learning state is stored inside the synced save (`student_state.state`), not as one row per item. `attempts` keeps every answer for analytics.
+- Assignments and the daily goal move to R2.
+- The "most common Hebrew-interference errors" view waits for Phase 4's error tags. Until then the dashboard shows the items each class finds hardest.
 
 - **Backend: Supabase** (D11): Postgres, login, row-level security, free tier. The front end stays static on GitHub Pages.
   - Setup needed from the project owner: create the Supabase project and share its URL and public (anon) key. Those two are safe in the front end. The service-role key must **never** go into this repo, which is public.
@@ -225,7 +233,7 @@ Each release is usable on its own by a class.
 
 | Release | Contains | Result |
 |---|---|---|
-| **R1 — Classroom pilot** | Phase 0 ✅ + Phase 1 + quick wins ✅ | Students log in on phones, current content with kinder rules and Hebrew read-aloud, teacher dashboard live. |
+| **R1 — Classroom pilot** | Phase 0 ✅ + Phase 1 ✅ (needs the Supabase setup) + quick wins ✅ | Students log in on phones, current content with kinder rules and Hebrew read-aloud, teacher dashboard live. |
 | **R2 — Near-beginner path** | Phase 2 + Phase 3 (spaced repetition, first 500 words, OpenMoji images) | Placement test, phonics from letter sounds to decodable texts, daily review. |
 | **R3 — English-first and input** | Phase 4 + Phase 5 (owner's videos and first graded stories) | Hebrew-interference mini-lessons, read-along stories, video tasks. |
 | **R4 — Bagrut ready** | Phase 3 to 1,000 words + Phase 6 + Phase 7 | Writing and speaking tasks, exam-format practice and readiness score. |
@@ -326,7 +334,7 @@ Still open:
 
 1. Who reviews the graded texts and word lists for level and content? (Default: the project drafts them and the project owner approves.)
 2. Supply the 2025 and 2026 exam papers, or allow network access to the Ministry's site (Phase 7).
-3. Supabase project URL and public key (Release 1).
+3. ~~Supabase project URL and public key~~ received. The one-time dashboard setup ([`docs/supabase-setup.md`](docs/supabase-setup.md)) is still to do.
 
 ---
 

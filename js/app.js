@@ -45,32 +45,64 @@
     translation: true,   // include translation exercises (D5)
     hearts: false,       // hearts / lesson failure (off by default: fluency before accuracy)
     fontScale: 1,        // 1 | 1.15 | 1.3
-    readable: false      // extra letter/word/line spacing
+    readable: false,     // extra letter/word/line spacing
+    fewerChoices: false  // 3 options instead of 4 (teacher accommodation)
   };
+  // Settings a teacher may lock for a student (students.accommodations).
+  const ACCOMMODATION_KEYS = ['readAloud', 'showSay', 'translation', 'hearts', 'speech', 'fewerChoices', 'readable', 'fontScale'];
+
+  const CLOUD = window.Z2H_CLOUD || { enabled: false, profile: () => null };
 
   const defaultState = () => ({
     v: 2, xp: 0, progress: {}, streak: 0, lastDay: null, weak: {}, items: {}, skills: {},
     settings: { ...DEFAULT_SETTINGS }
   });
 
+  /** Each signed-in student has their own save on the device; guests share the plain key. */
+  const storeKey = () => { const p = CLOUD.profile(); return p ? `${STORE_KEY}:${p.id}` : STORE_KEY; };
+
+  function normalizeState(s) {
+    return { ...defaultState(), ...s, settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) } };
+  }
+
   function load() {
     try {
-      const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && s.v === 2) return { ...defaultState(), ...s, settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) } };
-      const old = JSON.parse(localStorage.getItem(OLD_STORE_KEY));
-      if (old && typeof old === 'object') {
-        const m = E.migrateV1(old, UNITS);
-        return { ...defaultState(), ...m, settings: { ...DEFAULT_SETTINGS, ...m.settings } };
+      const s = JSON.parse(localStorage.getItem(storeKey()));
+      if (s && s.v === 2) return normalizeState(s);
+      if (!CLOUD.profile()) {
+        const old = JSON.parse(localStorage.getItem(OLD_STORE_KEY));
+        if (old && typeof old === 'object') return normalizeState(E.migrateV1(old, UNITS));
       }
     } catch (e) { /* corrupted storage -> start fresh */ }
     return defaultState();
   }
   let state = null;
-  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } };
+
+  /** Summary columns the teacher's roster reads without downloading every save. */
+  const summary = () => ({
+    xp: state.xp, streak: state.streak || 0, words_known: wordsKnown(),
+    lessons_done: Object.values(state.progress).reduce((n, a) => n + a.filter(Boolean).length, 0)
+  });
+
+  function save(opts = {}) {
+    state.savedAt = Date.now();
+    try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch (e) { /* private mode */ }
+    if (CLOUD.profile()) CLOUD.pushState(state, summary(), opts.now);
+  }
+
+  /** Effective settings: the student's choices, overridden by teacher accommodations. */
+  function opt() {
+    const p = CLOUD.profile();
+    const acc = (p && p.accommodations) || {};
+    const forced = {};
+    for (const k of ACCOMMODATION_KEYS) if (acc[k] !== undefined && acc[k] !== null) forced[k] = acc[k];
+    return { ...state.settings, ...forced };
+  }
+  const isLocked = k => { const p = CLOUD.profile(); return !!(p && p.accommodations && p.accommodations[k] != null); };
 
   function applyDisplay() {
-    document.documentElement.style.fontSize = (16 * state.settings.fontScale) + 'px';
-    document.body.classList.toggle('readable', !!state.settings.readable);
+    document.documentElement.style.fontSize = (16 * opt().fontScale) + 'px';
+    document.body.classList.toggle('readable', !!opt().readable);
   }
 
   const wordsKnown = () => Object.entries(state.items).filter(([id, s]) => E.isKnown(s) && BY_ID.has(id)).length;
@@ -99,7 +131,7 @@
     } else {
       u.lang = 'en-US';
       if (enVoice) u.voice = enVoice;
-      u.rate = slow ? 0.55 : state.settings.rate;
+      u.rate = slow ? 0.55 : opt().rate;
     }
     return u;
   }
@@ -138,7 +170,7 @@
 
   let actx = null;
   function sfx(kind) {
-    if (!state.settings.sound) return;
+    if (!opt().sound) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const notes = kind === 'ok' ? [660, 880] : kind === 'win' ? [523, 659, 784, 1047] : [220, 180];
@@ -160,7 +192,7 @@
 
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const canRecord = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  const speechAvailable = () => state.settings.speech && (!!Recognition || canRecord());
+  const speechAvailable = () => opt().speech && (!!Recognition || canRecord());
 
   // ---------- Home screen ----------
 
@@ -183,7 +215,8 @@
           h('span', { title: 'רצף ימים' }, '🔥 ', state.streak || 0),
           h('span', { title: 'מילים שאתם יודעים' }, '📚 ', known),
           h('span', { title: 'נקודות ניסיון' }, '⭐ ', state.xp))),
-      h('div', { class: 'xpbar' }, h('div', { style: `width:${Math.round(r.progress * 100)}%` })));
+      h('div', { class: 'xpbar' }, h('div', { style: `width:${Math.round(r.progress * 100)}%` })),
+      accountChip());
 
     const home = h('div', { class: 'home' });
     const next = findNextLesson();
@@ -260,17 +293,20 @@
   }
 
   function renderSettings() {
-    const toggle = (key, label, onChange) => h('label', null, h('span', null, label),
+    const lockNote = key => isLocked(key) ? h('small', { class: 'locked-note' }, ' 🔒 נקבע ע״י המורה') : null;
+    const toggle = (key, label, onChange) => h('label', null, h('span', null, label, lockNote(key)),
       h('input', {
-        type: 'checkbox', checked: state.settings[key],
+        type: 'checkbox', checked: !!opt()[key], disabled: isLocked(key),
         onchange: (e) => { state.settings[key] = e.target.checked; save(); if (onChange) onChange(e.target.checked); }
       }));
     const speechLabel = Recognition ? 'תרגילי דיבור (מיקרופון)'
       : canRecord() ? 'תרגילי דיבור (הקלטה והשוואה)' : 'תרגילי דיבור (לא נתמך בדפדפן הזה)';
     const fontSel = h('select', {
+      disabled: isLocked('fontScale'),
       onchange: (e) => { state.settings.fontScale = parseFloat(e.target.value); save(); applyDisplay(); }
     }, [[1, 'רגיל'], [1.15, 'גדול'], [1.3, 'גדול מאוד']].map(([v, l]) =>
-      h('option', { value: v, selected: state.settings.fontScale === v }, l)));
+      h('option', { value: v, selected: opt().fontScale === v }, l)));
+    const p = CLOUD.profile();
     return h('details', { class: 'settings' },
       h('summary', null, '⚙️ הגדרות'),
       h('h4', null, 'קול'),
@@ -285,20 +321,152 @@
       h('h4', null, 'עזרים'),
       toggle('showSay', 'להראות איך מבטאים (באותיות עבריות)'),
       toggle('translation', 'לכלול תרגילי תרגום'),
+      toggle('fewerChoices', 'פחות אפשרויות בכל שאלה (3 במקום 4)'),
       toggle('hearts', 'מצב אתגר: לבבות (טעויות עולות לב)'),
       h('h4', null, 'תצוגה'),
-      h('label', null, h('span', null, 'גודל טקסט'), fontSel),
+      h('label', null, h('span', null, 'גודל טקסט', lockNote('fontScale')), fontSel),
       toggle('readable', 'ריווח קריאה מוגדל', applyDisplay),
-      h('h4', null, 'התקדמות'),
+      h('h4', null, 'חשבון והתקדמות'),
+      p ? h('label', null, h('span', null, `מחוברים בתור ${p.username} · ${p.className}`),
+        h('button', { class: 'btn ghost', onclick: doLogout }, 'התנתקות'))
+        : CLOUD.enabled && h('label', null, h('span', null, 'שמירת ההתקדמות בכיתה'),
+          h('button', { class: 'btn ghost', onclick: () => renderAccount('join') }, 'התחברות')),
       h('label', null, h('span', null, 'איפוס התקדמות'),
         h('button', {
           class: 'btn ghost danger', onclick: () => {
-            if (confirm('למחוק את כל ההתקדמות ולהתחיל מאפס?')) {
+            if (confirm(p ? 'למחוק את כל ההתקדמות שלכם (גם אצל המורה) ולהתחיל מאפס?' : 'למחוק את כל ההתקדמות ולהתחיל מאפס?')) {
               const settings = state.settings;
-              state = defaultState(); state.settings = settings; save(); renderHome();
+              state = defaultState(); state.settings = settings; save({ now: true }); renderHome();
             }
           }
         }, 'איפוס')));
+  }
+
+  // ---------- Student account (join a class / sign in) ----------
+
+  function accountChip() {
+    if (!CLOUD.enabled) return null;
+    const p = CLOUD.profile();
+    return h('div', { class: 'account-row' }, p
+      ? h('button', { class: 'chip', onclick: () => { const d = app.querySelector('details.settings'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); } } },
+        '👤 ', p.username, ' · ', p.className, CLOUD.pending() ? ' · ⏳' : ' · ☁️')
+      : h('button', { class: 'chip', onclick: () => renderAccount('join') }, '🔑 התחברות לכיתה — שומרים את ההתקדמות אצל המורה'));
+  }
+
+  const ACCOUNT_ERRORS = {
+    class_not_found: 'לא מצאנו כיתה עם הקוד הזה. בדקו את הקוד עם המורה.',
+    username_taken: 'השם הזה כבר תפוס בכיתה. אם זה אתם — עברו ל"כבר יש לי חשבון". אחרת בחרו שם אחר.',
+    login_failed: 'השם או הקוד הסודי לא נכונים. נסו שוב.',
+    locked: 'יותר מדי ניסיונות. חכו רבע שעה או בקשו מהמורה קוד סודי חדש.',
+    invalid_pin: 'הקוד הסודי צריך להיות 4 ספרות.',
+    invalid_username: 'השם צריך להיות באורך 2 עד 20 תווים.',
+    network: 'אין חיבור לאינטרנט. נסו שוב כשיש חיבור.',
+    rate_limited: 'יותר מדי התחברויות מהרשת הזו. נסו שוב בעוד כמה דקות.',
+    anon_disabled: 'ההתחברות לכיתה עוד לא הופעלה בשרת. ספרו למורה.',
+    unknown: 'משהו השתבש. נסו שוב.'
+  };
+
+  /** mode: 'join' (new student) | 'login' (returning student) */
+  function renderAccount(mode, prefillCode) {
+    if (synth) synth.cancel();
+    const isJoin = mode === 'join';
+    const title = isJoin ? 'הצטרפות לכיתה' : 'כבר יש לי חשבון';
+    const explain = isJoin
+      ? 'כתבו את קוד הכיתה מהמורה, בחרו שם (אפשר כינוי) וקוד סודי של 4 ספרות. תזכרו את הקוד — צריך אותו כדי להתחבר ממכשיר אחר.'
+      : 'כתבו את קוד הכיתה, השם שלכם והקוד הסודי.';
+    const field = (label, input) => h('label', { class: 'field' }, h('span', null, label), input);
+    const code = h('input', { class: 'answer-input', value: prefillCode || '', maxlength: 6, autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', placeholder: 'ABC123', 'aria-label': 'קוד כיתה' });
+    const name = h('input', { class: 'answer-input', maxlength: 20, autocomplete: 'off', spellcheck: 'false', placeholder: isJoin ? 'השם או הכינוי שלכם' : 'השם שלכם', dir: 'auto', 'aria-label': 'שם' });
+    const pin = h('input', { class: 'answer-input pin', type: 'password', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 4, autocomplete: 'off', placeholder: '••••', 'aria-label': 'קוד סודי' });
+    const pin2 = isJoin ? h('input', { class: 'answer-input pin', type: 'password', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 4, autocomplete: 'off', placeholder: '••••', 'aria-label': 'שוב את הקוד הסודי' }) : null;
+    const msg = h('div', { class: 'warn', role: 'alert' });
+    const submit = h('button', { class: 'btn wide', type: 'submit' }, isJoin ? 'הצטרפות' : 'התחברות');
+    const form = h('form', {
+      class: 'account-form', onsubmit: async (e) => {
+        e.preventDefault();
+        msg.textContent = '';
+        const c = code.value.trim().toUpperCase(), n = name.value.trim(), pn = pin.value.trim();
+        if (c.length !== 6) return say('קוד הכיתה הוא 6 תווים.');
+        if (n.length < 2) return say(ACCOUNT_ERRORS.invalid_username);
+        if (!/^\d{4}$/.test(pn)) return say(ACCOUNT_ERRORS.invalid_pin);
+        if (isJoin && pn !== pin2.value.trim()) return say('שני הקודים הסודיים לא זהים.');
+        submit.disabled = true; submit.textContent = '...';
+        try {
+          const guest = state;
+          const profile = await (isJoin ? CLOUD.join(c, n, pn) : CLOUD.login(c, n, pn));
+          await adoptAccount(profile, guest);
+          toast(isJoin ? `ברוכים הבאים לכיתה ${profile.className}! 🎉` : `שלום ${profile.username}! 👋`, 4000);
+          renderHome();
+        } catch (err) {
+          say(ACCOUNT_ERRORS[err.code] || ACCOUNT_ERRORS.unknown);
+          submit.disabled = false; submit.textContent = isJoin ? 'הצטרפות' : 'התחברות';
+        }
+      }
+    },
+      field('קוד כיתה', code), field('שם', name), field('קוד סודי (4 ספרות)', pin),
+      pin2 && field('שוב את הקוד הסודי', pin2), msg, submit);
+    function say(t) { msg.textContent = t; if (opt().readAloud) speakHe(t); }
+    app.replaceChildren(h('div', { class: 'lesson' },
+      h('div', { class: 'lesson-top' }, h('button', { class: 'icon-btn', 'aria-label': 'חזרה', onclick: renderHome }, '✖')),
+      h('div', { class: 'stage' },
+        h('div', { class: 'tabs' },
+          h('button', { class: 'tab' + (isJoin ? ' active' : ''), onclick: () => renderAccount('join', code.value) }, 'חדשים בכיתה'),
+          h('button', { class: 'tab' + (!isJoin ? ' active' : ''), onclick: () => renderAccount('login', code.value) }, 'כבר יש לי חשבון')),
+        h('div', { class: 'q-title' }, h('span', null, title), heSpeaker(title + '. ' + explain)),
+        h('p', { class: 'explain' }, explain),
+        form,
+        h('p', { class: 'explain small' }, '🔒 לא צריך מייל. המורה רואה רק את השם שבחרתם ואת ההתקדמות במשחק.'))));
+    if (opt().readAloud) speakHe(title + '. ' + explain);
+    (prefillCode ? name : code).focus();
+  }
+
+  /** After joining / signing in: pick the newest save (server, this student's device copy, or guest progress). */
+  async function adoptAccount(profile, guest) {
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem(`${STORE_KEY}:${profile.id}`)); } catch (e) { /* ignore */ }
+    let remote = null;
+    try { remote = await CLOUD.pullState(); } catch (e) { /* offline: keep local */ }
+    const candidates = [remote, local].filter(s => s && s.v === 2);
+    let chosen = candidates.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
+    // A brand-new account takes the progress made as a guest on this device.
+    if (!chosen && guest && guest.xp > 0) chosen = guest;
+    state = normalizeState(chosen || defaultState());
+    if (!chosen) state.settings = { ...guest.settings };
+    save({ now: true });
+    applyDisplay();
+    CLOUD.flush();
+  }
+
+  async function doLogout() {
+    if (!confirm('להתנתק מהכיתה במכשיר הזה? ההתקדמות שמורה אצל המורה ותחזור כשתתחברו שוב.')) return;
+    await CLOUD.logout();
+    state = load();
+    applyDisplay();
+    renderHome();
+  }
+
+  /** Background sync on start: accommodations, newer save from another device, outbox. */
+  async function syncOnStart() {
+    const before = JSON.stringify(CLOUD.profile());
+    const p = await CLOUD.refreshProfile();
+    if (p && p.removed) {
+      toast('החשבון הוסר מהכיתה על ידי המורה. אפשר להמשיך לשחק כאורחים או להצטרף שוב.', 8000);
+      state = load(); applyDisplay(); if (!run) renderHome();
+      return;
+    }
+    let changed = p && JSON.stringify(p) !== before;
+    try {
+      const remote = await CLOUD.pullState();
+      if (remote && remote.v === 2 && (remote.savedAt || 0) > (state.savedAt || 0)) {
+        state = normalizeState(remote);
+        try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch (e) { /* ignore */ }
+        changed = true;
+      } else if (!remote && CLOUD.profile()) {
+        save({ now: true });
+      }
+    } catch (e) { /* offline */ }
+    CLOUD.flush();
+    if (changed && !run) { applyDisplay(); renderHome(); }
   }
 
   function findNextLesson() {
@@ -316,7 +484,7 @@
   let keyHandler = null;
 
   const poolFor = unit => UNITS.filter(u => u !== unit && u.kind === unit.kind).flatMap(u => u.items);
-  const lessonOpts = pool => ({ speech: speechAvailable(), translation: state.settings.translation, pool });
+  const lessonOpts = pool => ({ speech: speechAvailable(), translation: opt().translation, pool });
 
   function startLesson(ui, li) {
     const unit = UNITS[ui];
@@ -330,12 +498,12 @@
 
   function beginRun(r) {
     const steps = r.exercises.filter(e => e.type !== 'tip').length;
-    run = { ...r, queue: r.exercises.slice(), done: 0, total: steps, mistakes: 0, hearts: MAX_HEARTS, retried: new Set() };
+    run = { ...r, queue: r.exercises.slice(), done: 0, total: steps, mistakes: 0, hearts: MAX_HEARTS, retried: new Set(), startedAt: Date.now() };
     nextExercise();
   }
 
   function nextExercise() {
-    if (state.settings.hearts && run.hearts <= 0) return renderFail();
+    if (opt().hearts && run.hearts <= 0) return renderFail();
     if (!run.queue.length) return finishLesson();
     renderExercise(run.queue[0]);
   }
@@ -348,11 +516,12 @@
   function record(item, result, ex) {
     if (!item || !BY_ID.has(item.id)) return;
     state.items[item.id] = E.updateItemState(state.items[item.id], result);
+    const skill = E.skillOf(ex);
     if (result !== 'soft') {
-      const skill = E.skillOf(ex);
       const s = state.skills[skill] || (state.skills[skill] = { ok: 0, bad: 0 });
       if (result === 'wrong') s.bad += 1; else s.ok += 1;
     }
+    if (CLOUD.queue) CLOUD.queue('attempt', { item_id: item.id, exercise_type: ex.type + (ex.dir ? ':' + ex.dir : ''), skill, result });
     if (result === 'wrong') state.weak[item.id] = (state.weak[item.id] || 0) + 1;
     else if (result !== 'soft' && run.review && state.weak[item.id]) {
       state.weak[item.id] -= 1;
@@ -371,7 +540,7 @@
         h('button', { class: 'icon-btn', 'aria-label': 'יציאה', onclick: quitLesson }, '✖'),
         h('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': PROGRESS_PCT(), 'aria-valuemin': 0, 'aria-valuemax': 100 },
           h('div', { style: `width:${PROGRESS_PCT()}%` })),
-        state.settings.hearts && h('span', { class: 'hearts', title: 'לבבות' }, '❤️ ', run.hearts)),
+        opt().hearts && h('span', { class: 'hearts', title: 'לבבות' }, '❤️ ', run.hearts)),
       stage, footer));
     return { stage, footer };
   }
@@ -408,7 +577,7 @@
       if (result !== 'soft') sfx('ok');
     } else {
       run.mistakes += 1;
-      if (state.settings.hearts) run.hearts -= 1;
+      if (opt().hearts) run.hearts -= 1;
       sfx('bad');
       // Retry each wrong exercise once at the end of the lesson.
       if (!run.retried.has(ex)) { run.retried.add(ex); run.queue.push(ex); run.total += 1; } else run.done += 1;
@@ -450,7 +619,7 @@
     const fn = { tip: exTip, intro: exIntro, choose: exChoose, type: exType, build: exBuild, match: exMatch, speak: exSpeak }[ex.type];
     fn(ex, run.view);
     const parts = [];
-    if (state.settings.readAloud && run.instruction) parts.push({ text: run.instruction, lang: 'he' });
+    if (opt().readAloud && run.instruction) parts.push({ text: run.instruction, lang: 'he' });
     play(parts.concat(run.autoplay));
   }
 
@@ -465,7 +634,7 @@
         h('div', { class: 'meaning' }, ex.unit.title),
         h('p', { class: 'tip-text' }, ex.tip.he),
         h('button', { class: 'btn ghost', onclick: () => speakHe(ex.tip.he) }, '🔈 הקראה')));
-    if (state.settings.readAloud) run.instruction = ex.tip.he;
+    if (opt().readAloud) run.instruction = ex.tip.he;
     const btn = h('button', { class: 'btn wide', onclick: advance }, 'הבנתי, מתחילים');
     footer.replaceChildren(h('div', { class: 'actions' }, btn));
     btn.focus();
@@ -479,7 +648,7 @@
       h('div', { class: 'intro-card pop' },
         h('span', { class: 'badge-new' }, 'חדש!'),
         h('div', { class: 'word en', lang: 'en' }, it.kind === 'letter' ? `${it.en} ${it.en.toLowerCase()}` : it.en),
-        state.settings.showSay && it.say && h('div', { class: 'say' }, 'נשמע כמו: ', it.say),
+        opt().showSay && it.say && h('div', { class: 'say' }, 'נשמע כמו: ', it.say),
         h('div', { class: 'meaning' }, it.he),
         h('div', { class: 'listen-row' }, speakerBtn(it.en, { big: true }), speakerBtn(it.en, { slow: true }))));
     const btn = h('button', { class: 'btn wide', onclick: advance }, 'הבנתי, המשך');
@@ -493,7 +662,7 @@
     const it = ex.item;
     let selected = null;
     // Without the pronunciation aid a "which letter is ⟨Hebrew name⟩" prompt becomes a listening one.
-    const dir = ex.dir === 'he2en' && it.kind === 'letter' && !state.settings.showSay ? 'hear' : ex.dir;
+    const dir = ex.dir === 'he2en' && it.kind === 'letter' && !opt().showSay ? 'hear' : ex.dir;
     const titles = {
       en2he: 'מה הפירוש?', listen: 'הקשיבו ובחרו את הפירוש', hear: 'הקשיבו ובחרו מה שמעתם',
       he2en: it.kind === 'letter' ? 'איזו אות זו?' : 'איך אומרים באנגלית?'
@@ -510,15 +679,21 @@
     }
     const ctl = checkFooter(footer, () => selected == null ? null : { result: selected === ex.answer ? 'correct' : 'wrong' });
     const englishOptions = dir === 'he2en' || dir === 'hear';
-    const buttons = ex.options.map((opt, i) => {
+    // Accommodation: drop one wrong option (3 choices instead of 4).
+    let options = ex.options;
+    if (opt().fewerChoices && options.length > 3) {
+      const drop = options.find(o => o !== ex.answer);
+      options = options.filter(o => o !== drop);
+    }
+    const buttons = options.map((choiceText, i) => {
       const b = h('button', {
         class: 'option', onclick: () => {
-          selected = opt;
+          selected = choiceText;
           buttons.forEach(x => x.classList.toggle('selected', x === b));
-          if (dir === 'he2en') speak(opt);
+          if (dir === 'he2en') speak(choiceText);
           ctl.refresh();
         }
-      }, h('span', { class: 'opt-num' }, String(i + 1)), englishOptions ? en(opt) : opt);
+      }, h('span', { class: 'opt-num' }, String(i + 1)), englishOptions ? en(choiceText) : choiceText);
       return b;
     });
     stage.appendChild(h('div', { class: 'options' }, buttons));
@@ -632,7 +807,7 @@
     view.stage.append(
       instruction('אמרו בקול באנגלית'),
       h('div', { class: 'prompt' }, speakerBtn(it.en), en(it.en),
-        h('div', { class: 'say' }, state.settings.showSay && it.say ? ['נשמע כמו: ', it.say] : it.he)));
+        h('div', { class: 'say' }, opt().showSay && it.say ? ['נשמע כמו: ', it.say] : it.he)));
     auto(it.en);
     if (Recognition) speakRecognize(ex, view);
     else speakRecord(ex, view);
@@ -760,7 +935,14 @@
       arr[run.lessonIdx] = Math.max(arr[run.lessonIdx] || 0, stars);
     }
     Object.assign(state, E.updateStreak(state));
-    save();
+    if (CLOUD.queue) {
+      CLOUD.queue('lesson', {
+        unit_id: run.review ? null : UNITS[run.unitIdx].id, lesson: run.review ? null : run.lessonIdx, review: !!run.review,
+        stars, steps: run.total, mistakes: run.mistakes, seconds: Math.round((Date.now() - run.startedAt) / 1000)
+      });
+    }
+    save({ now: true });
+    if (CLOUD.flush) CLOUD.flush();
     const after = E.rankFor(state.xp, RANKS);
     const rankUp = after.index > before;
     sfx('win');
@@ -775,7 +957,7 @@
         h('div', { class: 'box' }, h('b', null, '📚 ' + wordsKnown()), 'יודעים'),
         h('div', { class: 'box' }, h('b', null, '🔥 ' + state.streak), 'ימים ברצף')),
       h('button', { class: 'btn', onclick: renderHome }, 'המשך')));
-    if (state.settings.readAloud) speakHe(headline);
+    if (opt().readAloud) speakHe(headline);
     else if (rankUp) speak(`Congratulations! You are now a ${after.rank.en}!`);
     run = null;
   }
@@ -790,7 +972,7 @@
       h('p', null, 'זה חלק מהלמידה! נסו שוב — הפעם זה כבר יהיה מוכר יותר.', ' ', heSpeaker(msg)),
       h('button', { class: 'btn', onclick: () => review ? startReview() : startLesson(unitIdx, lessonIdx) }, 'לנסות שוב'),
       h('button', { class: 'btn ghost', onclick: renderHome }, 'חזרה למפה')));
-    if (state.settings.readAloud) speakHe(msg);
+    if (opt().readAloud) speakHe(msg);
     run = null;
   }
 
@@ -835,16 +1017,20 @@
       return;
     }
     state = load();
-    save();
+    // Persist migrations locally without touching savedAt (so a newer save on the server still wins).
+    try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch (e) { /* private mode */ }
     applyDisplay();
-    renderHome();
+    const classCode = new URLSearchParams(location.search).get('class');
+    if (classCode && CLOUD.enabled && !CLOUD.profile()) renderAccount('join', classCode.toUpperCase().slice(0, 6));
+    else renderHome();
+    if (CLOUD.profile()) syncOnStart();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is optional */ });
     }
   }
 
   // Hook for automated tests.
-  window.Z2H_APP = { getState: () => state, getRun: () => run, renderHome, units: () => UNITS };
+  window.Z2H_APP = { getState: () => state, getRun: () => run, renderHome, renderAccount, units: () => UNITS, opt: () => opt() };
 
   boot();
 })();
