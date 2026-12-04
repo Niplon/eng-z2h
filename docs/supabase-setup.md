@@ -1,6 +1,9 @@
 # Supabase setup (one time)
 
 Student accounts and the teacher dashboard use the Supabase project in `js/config.js`.
+
+> **Status:** done for the project in `js/config.js` (December 2026): steps 1–4 were applied through the Supabase Management API and checked with a rolled-back end-to-end test on the live database. Keep these steps for a new project, and re-run `supabase/schema.sql` after changing it.
+
 Do these steps once in the [Supabase dashboard](https://supabase.com/dashboard). Menu names can shift slightly between Supabase versions.
 
 ## 1. Create the database tables and security rules

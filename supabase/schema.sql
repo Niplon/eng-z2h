@@ -151,6 +151,11 @@ alter table public.attempts        enable row level security;
 revoke all on all tables in schema public from anon;
 
 -- teachers: a teacher manages only their own row.
+-- Every table gets explicit grants: newer Supabase projects don't grant new tables to the API roles.
+revoke all on public.teachers, public.classes, public.student_state from authenticated;
+grant select, insert, update on public.teachers to authenticated;
+grant select, insert, update, delete on public.classes to authenticated;
+grant select, insert, update on public.student_state to authenticated;
 drop policy if exists teachers_self on public.teachers;
 create policy teachers_self on public.teachers for all to authenticated
   using (id = auth.uid() and public.is_full_user())
