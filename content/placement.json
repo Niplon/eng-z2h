@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "about": "Placement test banks. Each skill climbs its levels in order and stops at the first level the student can't pass. Vocabulary and listening draw from the course's own units, so a passed level matches the units it unlocks.",
+  "skills": [
+    {
+      "key": "letters", "label": "שמות האותיות", "icon": "🔤", "mode": "letter",
+      "intro": "תשמעו שם של אות. בחרו את האות ששמעתם.",
+      "levels": [
+        { "name": "אותיות גדולות", "pool": ["A", "B", "D", "E", "F", "H", "K", "L", "M", "O", "R", "S", "T", "W"] },
+        { "name": "אותיות קטנות", "pool": ["a", "e", "f", "g", "h", "j", "k", "n", "r", "s", "t", "y"] },
+        { "name": "אותיות שמתבלבלות", "sets": [["b", "d", "p", "q"], ["m", "n", "w", "u"], ["g", "j", "q", "y"], ["i", "l", "j", "t"]] }
+      ]
+    },
+    {
+      "key": "sounds", "label": "צלילי האותיות", "icon": "👄", "requires": { "letters": 1 },
+      "mode": "sound",
+      "intro": "תשמעו מילה באנגלית. באיזו אות או צירוף אותיות היא מתחילה?",
+      "levels": [
+        { "name": "צלילים ארוכים", "words": [["sun", "s"], ["moon", "m"], ["fish", "f"], ["lion", "l"], ["nose", "n"], ["red", "r"], ["van", "v"], ["zoo", "z"]], "options": ["s", "m", "f", "l", "n", "r", "v", "z"] },
+        { "name": "צלילים קצרים", "words": [["bed", "b"], ["dog", "d"], ["pig", "p"], ["top", "t"], ["game", "g"], ["king", "k"]], "options": ["b", "d", "p", "t", "g", "k"] },
+        { "name": "תנועות קצרות", "words": [["apple", "a"], ["egg", "e"], ["insect", "i"], ["octopus", "o"], ["umbrella", "u"]], "options": ["a", "e", "i", "o", "u"] },
+        { "name": "צירופים", "words": [["ship", "sh"], ["chair", "ch"], ["think", "th"], ["white", "wh"], ["phone", "ph"]], "options": ["sh", "ch", "th", "wh", "ph", "s", "c", "t"] }
+      ]
+    },
+    {
+      "key": "decoding", "label": "קריאת מילים (פענוח)", "icon": "🧩", "requires": { "letters": 1, "sounds": 1 },
+      "mode": "pick",
+      "intro": "תשמעו מילה. בחרו איך היא כתובה. חלק מהמילים מומצאות — זה בכוונה.",
+      "levels": [
+        { "name": "מילים קצרות", "sets": [["cat", "cut", "cot", "cap"], ["pin", "pen", "pan", "pun"], ["dog", "dig", "dug", "log"], ["hot", "hat", "hit", "hut"], ["bed", "bad", "bid", "bud"], ["map", "mop", "mud", "men"]] },
+        { "name": "מילים מומצאות", "sets": [["vop", "vip", "vap", "vup"], ["fim", "fam", "fom", "fum"], ["jad", "jed", "jid", "jod"], ["nug", "nag", "nig", "neg"], ["zat", "zot", "zit", "zet"]] },
+        { "name": "צירופי עיצורים", "sets": [["ship", "chip", "shop", "chop"], ["stop", "spot", "slot", "shot"], ["thin", "tin", "then", "chin"], ["crab", "grab", "crib", "drab"], ["black", "block", "blank", "plank"], ["frog", "flag", "flat", "from"]] },
+        { "name": "תנועות ארוכות", "sets": [["cape", "cap", "cope", "cop"], ["rain", "ran", "ride", "road"], ["boat", "bat", "bite", "beat"], ["sheep", "ship", "shape", "shop"], ["night", "net", "note", "neat"], ["tube", "tub", "tab", "tribe"]] },
+        { "name": "מילים ארוכות", "sets": [["rabbit", "robot", "ribbon", "racket"], ["window", "winter", "wonder", "wander"], ["different", "difficult", "dangerous", "delicious"], ["important", "impossible", "imperfect", "improvement"], ["yesterday", "yellow", "yourself", "youngest"]] }
+      ]
+    },
+    {
+      "key": "spelling", "label": "כתיב", "icon": "⌨️", "requires": { "decoding": 1 },
+      "mode": "spell",
+      "intro": "תשמעו מילה. הקלידו אותה באנגלית.",
+      "levels": [
+        { "name": "מילים קצרות", "words": ["sit", "dog", "cat", "bed", "pig", "hat", "mud", "cup"] },
+        { "name": "צירופים", "words": ["fish", "stop", "chip", "frog", "shop", "black", "think"] },
+        { "name": "תנועות ארוכות", "words": ["cake", "train", "boat", "light", "green", "home", "play"] },
+        { "name": "מילים חריגות", "words": ["friend", "because", "people", "school", "said", "could"] }
+      ]
+    },
+    {
+      "key": "vocabulary", "label": "אוצר מילים", "icon": "📚", "mode": "meaning",
+      "intro": "תראו ותשמעו מילה באנגלית. בחרו מה היא אומרת.",
+      "levels": [
+        { "name": "מילים ראשונות", "units": ["greet", "numbers", "colors"] },
+        { "name": "משפחה, אוכל וחיות", "units": ["family", "food", "animals"] },
+        { "name": "בית ופעלים", "units": ["home", "verbs"] },
+        { "name": "מילים מתקדמות", "words": [
+          { "en": "weather", "he": "מזג אוויר" }, { "en": "dangerous", "he": "מסוכן" }, { "en": "enough", "he": "מספיק" },
+          { "en": "borrow", "he": "לשאול (חפץ)" }, { "en": "usually", "he": "בדרך כלל" }, { "en": "explain", "he": "להסביר" },
+          { "en": "forget", "he": "לשכוח" }, { "en": "angry", "he": "כועס" }, { "en": "quiet", "he": "שקט" },
+          { "en": "cheap", "he": "זול" }, { "en": "decide", "he": "להחליט" }, { "en": "tired", "he": "עייף" }
+        ] }
+      ]
+    },
+    {
+      "key": "listening", "label": "הבנת הנשמע", "icon": "👂", "mode": "listen",
+      "intro": "תשמעו משפט באנגלית (בלי לראות אותו). בחרו מה הפירוש.",
+      "levels": [
+        { "name": "משפטים פשוטים", "units": ["tobe", "present"] },
+        { "name": "שאלות ועכשיו", "units": ["questions", "now"] },
+        { "name": "עבר ועתיד", "units": ["past", "future"] },
+        { "name": "שיחה", "units": ["travel", "hero"] }
+      ]
+    }
+  ],
+  "unlock": [
+    { "units": ["abc1", "abc2"], "need": { "letters": 2 } },
+    { "units": ["greet", "numbers", "colors"], "need": { "vocabulary": 1 } },
+    { "units": ["family", "food", "animals"], "need": { "vocabulary": 2 } },
+    { "units": ["home", "verbs"], "need": { "vocabulary": 3 } },
+    { "units": ["tobe", "present"], "need": { "vocabulary": 3, "listening": 1 } },
+    { "units": ["questions", "now"], "need": { "vocabulary": 3, "listening": 2 } },
+    { "units": ["past", "future"], "need": { "vocabulary": 3, "listening": 3 } },
+    { "units": ["travel"], "need": { "vocabulary": 4, "listening": 4 } }
+  ]
+}

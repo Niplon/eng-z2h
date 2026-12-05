@@ -30,6 +30,7 @@ Speaking exercises use speech recognition where the browser supports it (Chrome,
   - No hearts by default. A wrong answer just comes back once at the end of the lesson.
   - Larger text and extra-spacing options.
 - **Optional aids** (Settings): Hebrew-letter pronunciation guide, translation exercises, challenge mode with hearts.
+- **Placement test:** about 10 minutes, adaptive, offered on first launch (and in Settings). It scores letter names, letter sounds, decoding, spelling, vocabulary and listening separately, and lets students skip units they already know. Teachers see the result on the student's page.
 - **Progress:** XP, ranks, stars, daily streak, words known, accuracy per skill, and a review of mistakes. Each item's learning state (Leitner box) is tracked for the spaced repetition planned in the roadmap.
 - **Classes:** students join with the class code, a name and a 4-digit PIN (no email). Progress syncs to the teacher and works offline. Guests can still play without an account.
 - **Teacher dashboard** (`teacher.html`):
@@ -49,6 +50,7 @@ Speaking exercises use speech recognition where the browser supports it (Chrome,
 |---|---|
 | `content/course.json` | Units (order, title, icon, tip, item ids) and ranks |
 | `content/items.json` | All items, one per line, with stable ids (`unit.slug`) |
+| `js/placement.js`, `content/placement.json` | Placement test logic and question banks |
 | `js/engine.js` | Pure logic: content loading, answer checking, lesson generation, item state, unlocks, save migration |
 | `js/app.js` | UI, English and Hebrew text-to-speech, speech recognition and recording, persistence |
 | `js/cloud.js`, `js/config.js` | Student accounts and offline-first sync with Supabase |
@@ -56,6 +58,6 @@ Speaking exercises use speech recognition where the browser supports it (Chrome,
 | `supabase/schema.sql`, `supabase/tests/` | Database tables, row-level security, RPCs, and their security tests |
 | `vendor/supabase.js` | supabase-js v2 (MIT), bundled so the app works offline |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable app and offline cache (bump `VERSION` in `sw.js` on each release) |
-| `tests/engine.test.js` | Engine and content tests (`npm test`) |
+| `tests/*.test.js` | Engine, content and placement tests (`npm test`) |
 
 To add content, add items to `content/items.json` and reference their ids from a unit in `content/course.json`. Never change an existing id: students' progress is stored by id. The tests check that every id resolves and every lesson still builds.

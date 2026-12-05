@@ -42,7 +42,7 @@ A static web game with no build step: `index.html`, `js/data.js` (content), `js/
 
 | Area | Status |
 |---|---|
-| 0. Diagnose | ❌ Missing. Everyone starts at the ABCs. |
+| 0. Diagnose | ✅ Placement test (R2). Per-unit "test out" still to come. |
 | 1. Alphabet and sounds | 🟡 Letter *names* in A–Z order. No sounds, no high-use-first order, no handwriting, no pictures. |
 | 2. Phonics and decoding | ❌ Missing |
 | 3. Core vocabulary | 🟡 About 120 words, no spaced repetition, no pictures |
@@ -133,7 +133,11 @@ Changes from the original plan:
 
 The main path for near-beginners (D1). It replaces `abc1`/`abc2`.
 
-- **Placement test (M):** about 10 minutes, adaptive, scored separately for letter sounds, letter names, decoding (real and made-up words), listening, vocabulary and spelling. It sets the starting point and unlocks content, and the result shows on the dashboard. Any unit also gets **"test out"**.
+- **Placement test (M):** ✅ built (December 2026). About 10 minutes, adaptive, scored separately for letter sounds, letter names, decoding (real and made-up words), listening, vocabulary and spelling. It sets the starting point and unlocks content, and the result shows on the dashboard. Any unit also gets **"test out"** (still to do).
+  - How it works: each skill climbs its levels (`content/placement.json`). A level is passed with 2 right answers and failed with 2 wrong ones, and the skill stops at the first failed level. "לא יודע/ת" counts as wrong, so guessing isn't needed. Reading skills are skipped when the letters aren't there yet, so a true beginner answers about 6 questions.
+  - No right/wrong feedback during the test. The result screen shows each skill and where the student starts.
+  - Units are "tested out" as a prefix of the course, by the rules in `content/placement.json`. A retake never locks a unit again. Tested-out units stay playable but don't add to words known.
+  - The result is stored in the student's save (`state.placement`), which already syncs, so no new table was needed. When the phonics track replaces `abc1`/`abc2`, the letter, sound and decoding levels will choose the phonics starting point.
 - **Phonics sequence:**
   1. Letter sounds in groups: s a t p i n → m d g o c k → e u r h b f l → j v w x y z q
   2. Blending 3-letter short-vowel words (sat, pin, dog)

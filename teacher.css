@@ -67,3 +67,5 @@ body.teacher #app { max-width: 960px; }
 @media (max-width: 400px) { .t-tabs .tab { padding: 10px 4px; font-size: .9rem; } }
 .danger-zone { border: 2px dashed #f5c2c4; }
 .btn.small { padding: 8px 14px; font-size: .9rem; }
+.placement-bars .bar-row { grid-template-columns: 9.5rem 1fr 11rem; }
+@media (max-width: 640px) { .placement-bars .bar-row { grid-template-columns: 1fr 1fr; } .placement-bars .bar-row > span:last-child { grid-column: 1 / -1; } }

@@ -1,9 +1,9 @@
 /* Offline support: serve the app from cache, refresh the cache in the background. Bump VERSION on release. */
-const VERSION = 'z2h-r1-4';
+const VERSION = 'z2h-r2-1';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
-  'js/engine.js', 'js/app.js', 'js/cloud.js', 'js/config.js', 'vendor/supabase.js',
-  'content/course.json', 'content/items.json',
+  'js/engine.js', 'js/placement.js', 'js/app.js', 'js/cloud.js', 'js/config.js', 'vendor/supabase.js',
+  'content/course.json', 'content/items.json', 'content/placement.json',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 

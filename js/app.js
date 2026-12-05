@@ -2,12 +2,13 @@
 (function () {
   'use strict';
   const E = window.Z2H_ENGINE;
+  const P = window.Z2H_PLACEMENT;
   const app = document.getElementById('app');
   const STORE_KEY = 'z2h-state-v2';
   const OLD_STORE_KEY = 'z2h-state-v1';
   const MAX_HEARTS = 5;
 
-  let UNITS = [], RANKS = [], BY_ID = new Map();
+  let UNITS = [], RANKS = [], BY_ID = new Map(), PLACEMENT = null;
 
   // ---------- DOM helper ----------
 
@@ -105,6 +106,8 @@
     document.body.classList.toggle('readable', !!opt().readable);
   }
 
+  /** Units the student placed out of in the placement test (they count as done). */
+  const testedOut = () => (state.placement && state.placement.testedOut) || [];
   const wordsKnown = () => Object.entries(state.items).filter(([id, s]) => E.isKnown(s) && BY_ID.has(id)).length;
 
   // ---------- Audio: text to speech (English + Hebrew) ----------
@@ -220,12 +223,22 @@
 
     const home = h('div', { class: 'home' });
     const next = findNextLesson();
+    const offerPlacement = PLACEMENT && !state.placement && completed === 0;
+    if (offerPlacement) {
+      const text = 'בערך 10 דקות. נבדוק מה אתם כבר יודעים, ותוכלו לדלג על מה שקל לכם. אין ציון, ומותר לא לדעת.';
+      home.appendChild(h('div', { class: 'hero-card placement-card' },
+        h('div', { style: 'font-size:2.4rem' }, '🧭'),
+        h('div', { style: 'flex:1' }, h('h2', null, 'מבחן מיקום ', heSpeaker('מבחן מיקום. ' + text)), h('p', null, text),
+          h('div', { class: 'row-btns' },
+            h('button', { class: 'btn', onclick: renderPlacementIntro }, 'למבחן'),
+            h('button', { class: 'btn ghost', onclick: () => { state.placement = { v: 1, skipped: true, at: Date.now(), testedOut: [] }; save(); renderHome(); } }, 'להתחיל מההתחלה')))));
+    }
     const welcome = completed === 0 ? 'ברוכים הבאים! מתחילים מאפס' : `השלמתם ${completed} מתוך ${total} שיעורים`;
     const sub = 'קוראים, מקשיבים, מקלידים ומדברים — עד שהופכים לגיבורי אנגלית.';
     home.appendChild(h('div', { class: 'hero-card' },
       h('div', { style: 'font-size:2.4rem' }, completed === 0 ? '👋' : '💪'),
       h('div', { style: 'flex:1' }, h('h2', null, welcome, ' ', heSpeaker(welcome + '. ' + sub)), h('p', null, sub)),
-      next && h('button', { class: 'btn', onclick: () => startLesson(next.u, next.l) }, completed === 0 ? 'יאללה!' : 'המשך')));
+      next && !offerPlacement && h('button', { class: 'btn', onclick: () => startLesson(next.u, next.l) }, completed === 0 ? 'יאללה!' : 'המשך')));
 
     if (weakCount >= 3) {
       home.appendChild(h('div', { class: 'hero-card' },
@@ -238,11 +251,11 @@
 
     UNITS.forEach((unit, ui) => {
       const stars = state.progress[unit.id] || [];
-      const unitOpen = E.isUnlocked(state.progress, UNITS, ui, 0);
+      const unitOpen = E.isUnlocked(state.progress, UNITS, ui, 0, testedOut());
       const tip = h('div', { class: 'tip hidden' }, '💡 ', unit.tip.he, ' ', heSpeaker(unit.tip.he));
       const nodes = [];
       for (let li = 0; li < E.lessonCount(unit); li++) {
-        const open = E.isUnlocked(state.progress, UNITS, ui, li);
+        const open = E.isUnlocked(state.progress, UNITS, ui, li, testedOut());
         const s = stars[li] || 0;
         const isCurrent = next && next.u === ui && next.l === li;
         const challenge = E.isChallenge(unit, li);
@@ -255,10 +268,11 @@
           h('span', { class: 'label' }, E.lessonName(unit, li)),
           h('span', { class: 'stars' }, s ? '⭐'.repeat(s) : '')));
       }
-      home.appendChild(h('section', { class: 'unit' + (unitOpen ? '' : ' locked') },
+      const skipped = testedOut().includes(unit.id);
+      home.appendChild(h('section', { class: 'unit' + (unitOpen ? '' : ' locked') + (skipped ? ' tested-out' : '') },
         h('header', null,
           h('span', { class: 'ic' }, unit.icon),
-          h('h3', null, unit.title),
+          h('h3', null, unit.title, skipped && h('small', { class: 'tested-badge' }, '✓ עברתם במבחן המיקום')),
           h('span', { class: 'num' }, `שלב ${ui + 1}`),
           h('button', { class: 'icon-btn', 'aria-label': 'טיפ', onclick: () => tip.classList.toggle('hidden') }, '💡')),
         h('div', { class: 'lessons' }, nodes),
@@ -331,6 +345,8 @@
         h('button', { class: 'btn ghost', onclick: doLogout }, 'התנתקות'))
         : CLOUD.enabled && h('label', null, h('span', null, 'שמירת ההתקדמות בכיתה'),
           h('button', { class: 'btn ghost', onclick: () => renderAccount('join') }, 'התחברות')),
+      PLACEMENT && h('label', null, h('span', null, 'מבחן מיקום'),
+        h('button', { class: 'btn ghost', onclick: renderPlacementIntro }, state.placement && !state.placement.skipped ? 'לעשות שוב' : 'להתחיל')),
       h('label', null, h('span', null, 'איפוס התקדמות'),
         h('button', {
           class: 'btn ghost danger', onclick: () => {
@@ -472,8 +488,9 @@
 
   function findNextLesson() {
     for (let u = 0; u < UNITS.length; u++) {
+      if (testedOut().includes(UNITS[u].id)) continue;
       for (let l = 0; l < E.lessonCount(UNITS[u]); l++) {
-        if (!((state.progress[UNITS[u].id] || [])[l])) return E.isUnlocked(state.progress, UNITS, u, l) ? { u, l } : null;
+        if (!((state.progress[UNITS[u].id] || [])[l])) return E.isUnlocked(state.progress, UNITS, u, l, testedOut()) ? { u, l } : null;
       }
     }
     return null;
@@ -977,10 +994,172 @@
     run = null;
   }
 
+  // ---------- Placement test ----------
+  // No right/wrong feedback during the test (less stress); the result screen shows each skill.
+
+  let prun = null;      // current placement run: { t, lastSkill }
+
+  function placementTop(pct) {
+    return h('div', { class: 'lesson-top' },
+      h('button', { class: 'icon-btn', 'aria-label': 'יציאה', onclick: quitPlacement }, '✖'),
+      h('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 },
+        h('div', { style: `width:${pct}%` })));
+  }
+
+  function quitPlacement() {
+    if (!prun || prun.t.count === 0 || confirm('לצאת מהמבחן? אפשר לעשות אותו שוב מההגדרות.')) { prun = null; keyHandler = null; renderHome(); }
+  }
+
+  function renderPlacementIntro() {
+    if (synth) synth.cancel();
+    run = null;
+    const text = 'המבחן עוזר לנו לדעת מאיפה כדאי לכם להתחיל. יש בו כמה חלקים: אותיות, צלילים, קריאה, כתיב, מילים והקשבה. ' +
+      'כשמשהו קשה, המבחן מדלג הלאה, אז הוא קצר למי שמתחיל. אין ציון ואין טעויות. אם אתם לא יודעים — לחצו "לא יודע/ת" וממשיכים. הדליקו את הקול 🔊.';
+    app.replaceChildren(h('div', { class: 'lesson' },
+      placementTop(0),
+      h('div', { class: 'stage' },
+        h('div', { class: 'intro-card pop' },
+          h('div', { style: 'font-size:3rem' }, '🧭'),
+          h('div', { class: 'meaning' }, 'מבחן מיקום'),
+          h('p', { class: 'tip-text' }, text),
+          h('button', { class: 'btn ghost', onclick: () => speakHe(text) }, '🔈 הקראה'))),
+      h('div', { class: 'footer' }, h('div', { class: 'actions' },
+        h('button', { class: 'btn wide', onclick: startPlacement }, 'מתחילים')))));
+    prun = { t: null, lastSkill: null };
+    if (opt().readAloud) speakHe(text);
+  }
+
+  function startPlacement() {
+    prun = { t: P.create(PLACEMENT, UNITS), lastSkill: null };
+    nextPlacementStep();
+  }
+
+  function nextPlacementStep() {
+    const { t } = prun;
+    const q = P.current(t);
+    if (!q) return finishPlacement();
+    const pr = P.progress(t);
+    if (pr.skill.key !== prun.lastSkill) { prun.lastSkill = pr.skill.key; return renderSkillIntro(pr); }
+    renderPlacementQuestion(q, pr);
+  }
+
+  function renderSkillIntro(pr) {
+    keyHandler = null;
+    const s = pr.skill, pct = Math.round(100 * pr.index / pr.total);
+    const btn = h('button', { class: 'btn wide', onclick: () => renderPlacementQuestion(P.current(prun.t), pr) }, 'הבנתי');
+    app.replaceChildren(h('div', { class: 'lesson' },
+      placementTop(pct),
+      h('div', { class: 'stage' },
+        h('div', { class: 'intro-card pop' },
+          h('div', { class: 'part-label' }, `חלק ${pr.index + 1} מתוך ${pr.total}`),
+          h('div', { style: 'font-size:3rem' }, s.icon),
+          h('div', { class: 'meaning' }, s.label),
+          h('p', { class: 'tip-text' }, s.intro, ' ', heSpeaker(s.intro)))),
+      h('div', { class: 'footer' }, h('div', { class: 'actions' }, btn))));
+    if (opt().readAloud) speakHe(s.intro);
+    btn.focus();
+  }
+
+  function renderPlacementQuestion(q, pr) {
+    keyHandler = null;
+    const s = pr.skill;
+    const pct = Math.round(100 * (pr.index + Math.min(0.9, q.level / (s.levels.length + 1))) / pr.total);
+    const stage = h('div', { class: 'stage' });
+    const footer = h('div', { class: 'footer' });
+    app.replaceChildren(h('div', { class: 'lesson placement' }, placementTop(pct), stage, footer));
+
+    const titles = {
+      letter: 'איזו אות שמעתם?', sound: 'באיזו אות מתחילה המילה?', pick: 'איך כותבים את המילה ששמעתם?',
+      spell: 'הקלידו את המילה ששמעתם', meaning: 'מה הפירוש?', listen: 'מה הפירוש של המשפט?'
+    };
+    const title = titles[q.mode];
+    stage.append(h('div', { class: 'q-title' }, h('span', null, title), heSpeaker(title)));
+    if (q.show) stage.append(h('div', { class: 'prompt' }, speakerBtn(q.audio), en(q.show)));
+    else stage.append(h('div', { class: 'listen-row' }, speakerBtn(q.audio, { big: true }), speakerBtn(q.audio, { slow: true })));
+
+    let getAnswer;
+    const go = h('button', { class: 'btn wide', disabled: true, onclick: () => submit() }, 'המשך');
+    const dunno = h('button', { class: 'btn ghost', onclick: () => submit(false) }, 'לא יודע/ת');
+    function submit(forced) {
+      const correct = forced === false ? false : getAnswer();
+      if (correct == null) return;
+      P.answer(prun.t, correct);
+      nextPlacementStep();
+    }
+
+    if (q.type === 'type') {
+      const warn = h('div', { class: 'warn hidden' }, '⌨️ המקלדת בעברית — החליפו לאנגלית (🌐 במקלדת)');
+      const input = h('input', {
+        class: 'answer-input', type: 'text', lang: 'en', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off',
+        spellcheck: 'false', enterkeyhint: 'done', placeholder: 'Type in English…', 'aria-label': 'התשובה שלכם באנגלית',
+        oninput: () => { warn.classList.toggle('hidden', !/[֐-׿]/.test(input.value)); go.disabled = !input.value.trim(); },
+        onkeydown: (e) => { if (e.key === 'Enter' && input.value.trim()) { e.preventDefault(); submit(); } }
+      });
+      stage.append(input, warn);
+      getAnswer = () => input.value.trim() ? E.normalize(input.value) === E.normalize(q.answer) : null;
+      setTimeout(() => input.focus(), 50);
+    } else {
+      let selected = null, options = q.options;
+      if (opt().fewerChoices && options.length > 3) { const drop = options.find(o => o !== q.answer); options = options.filter(o => o !== drop); }
+      const englishOptions = q.mode !== 'meaning' && q.mode !== 'listen';
+      const buttons = options.map((text, i) => {
+        const b = h('button', {
+          class: 'option', onclick: () => {
+            selected = text;
+            buttons.forEach(x => x.classList.toggle('selected', x === b));
+            go.disabled = false;
+          }
+        }, h('span', { class: 'opt-num' }, String(i + 1)), englishOptions ? en(text, q.mode === 'letter' || q.mode === 'sound' ? 'letter-opt' : '') : text);
+        return b;
+      });
+      stage.append(h('div', { class: 'options' + (englishOptions && q.mode !== 'pick' ? ' grid' : '') }, buttons));
+      getAnswer = () => selected == null ? null : selected === q.answer;
+      keyHandler = (e) => { const n = parseInt(e.key, 10); if (n >= 1 && n <= buttons.length) buttons[n - 1].click(); };
+    }
+    footer.replaceChildren(h('div', { class: 'actions' }, dunno, go));
+    const parts = [];
+    if (opt().readAloud) parts.push({ text: title, lang: 'he' });
+    parts.push({ text: q.audio });
+    play(parts);
+  }
+
+  function finishPlacement() {
+    keyHandler = null;
+    const res = P.result(prun.t, UNITS);
+    // A retake never locks units that were already open.
+    const before = new Set(testedOut());
+    res.testedOut = UNITS.map(u => u.id).filter(id => before.has(id) || res.testedOut.includes(id));
+    state.placement = res;
+    save({ now: true });
+    const skills = prun.t.skills;
+    const skippedKeys = new Set(prun.t.log.filter(l => l.skipped).map(l => l.skill));
+    prun = null;
+    sfx('win');
+    const start = UNITS.find(u => !res.testedOut.includes(u.id));
+    const rows = skills.map(s => {
+      const lvl = res.levels[s.key] || 0;
+      const desc = lvl ? s.levels[lvl - 1].name : skippedKeys.has(s.key) ? 'נגיע לזה בהמשך' : 'מתחילים מכאן';
+      return h('div', { class: 'skill' },
+        h('span', { class: 'skill-name' }, s.icon, ' ', s.label),
+        h('div', { class: 'skill-bar', title: `${lvl}/${s.levels.length}` }, h('div', { style: `width:${Math.round(100 * lvl / s.levels.length)}%` })),
+        h('span', { class: 'skill-num small' }, desc));
+    });
+    const headline = res.testedOut.length
+      ? `מעולה! דילגתם על ${res.testedOut.length} שלבים. מתחילים מ: ${start ? start.title : 'השלב האחרון'}`
+      : 'מעולה! עכשיו אנחנו יודעים מאיפה להתחיל. מתחילים מההתחלה, צעד אחרי צעד.';
+    app.replaceChildren(h('div', { class: 'result' },
+      h('div', { class: 'big pop' }, '🧭'),
+      h('h2', null, 'סיימתם את מבחן המיקום'),
+      h('p', null, headline, ' ', heSpeaker(headline)),
+      h('div', { class: 'skills placement-result' }, rows),
+      h('button', { class: 'btn', onclick: renderHome }, 'יאללה!')));
+    if (opt().readAloud) speakHe(headline);
+  }
+
   // ---------- Keyboard shortcuts ----------
   // Enter = press the main footer button (check / continue); 1-4 = pick an option.
   document.addEventListener('keydown', (e) => {
-    if (!run) return;
+    if (!run && !prun) return;
     if (e.key === 'Enter') {
       if (e.target.tagName === 'INPUT') return; // the input submits itself
       e.preventDefault();
@@ -1002,6 +1181,8 @@
     const [course, items] = await Promise.all([get('content/course.json'), get('content/items.json')]);
     const c = E.resolveCourse(course, items);
     UNITS = c.units; RANKS = c.ranks; BY_ID = c.byId;
+    // The placement test is optional: the game still works if its bank can't load.
+    try { PLACEMENT = P ? await get('content/placement.json') : null; P.resolveSkills(PLACEMENT, UNITS); } catch (e) { PLACEMENT = null; }
   }
 
   async function boot() {
@@ -1031,7 +1212,7 @@
   }
 
   // Hook for automated tests.
-  window.Z2H_APP = { getState: () => state, getRun: () => run, renderHome, renderAccount, units: () => UNITS, opt: () => opt() };
+  window.Z2H_APP = { getState: () => state, getRun: () => run, getPlacement: () => prun, renderHome, renderAccount, units: () => UNITS, opt: () => opt() };
 
   boot();
 })();

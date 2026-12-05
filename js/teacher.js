@@ -10,7 +10,7 @@
   const STUDENT_URL = new URL('./', location.href).href;
   const DAY = 86400000;
 
-  let UNITS = [], BY_ID = new Map(), me = null;
+  let UNITS = [], BY_ID = new Map(), PSKILLS = [], me = null;
 
   // ---------- helpers ----------
 
@@ -57,12 +57,39 @@
 
   function currentUnit(state) {
     if (!state || !state.progress) return 'עוד לא התחיל';
+    const skipped = (state.placement && state.placement.testedOut) || [];
     for (const u of UNITS) {
+      if (skipped.includes(u.id)) continue;
       const p = state.progress[u.id] || [];
       for (let l = 0; l < E.lessonCount(u); l++) if (!p[l]) return `${u.icon} ${u.title}`;
     }
     return '🏆 סיים את כל המסלול';
   }
+
+  /** Placement test result for one student (from their synced save). */
+  function placementCard(state) {
+    const pl = state && state.placement;
+    const body = !pl ? h('p', { class: 'muted' }, 'עוד לא עשה את מבחן המיקום.')
+      : pl.skipped ? h('p', { class: 'muted' }, 'בחר להתחיל מההתחלה בלי מבחן מיקום (' + ago(pl.at) + ').')
+      : [
+        h('p', { class: 'muted small' }, `נבחן ${ago(pl.at)} · ${pl.questions || 0} שאלות · `,
+          pl.testedOut.length ? `דילג על ${pl.testedOut.length} שלבים (עד ${unitName(pl.testedOut[pl.testedOut.length - 1])})` : 'מתחיל מהשלב הראשון'),
+        h('div', { class: 'bars placement-bars' }, PSKILLS.map(sk => {
+          const lvl = (pl.levels || {})[sk.key] || 0, max = (pl.max || {})[sk.key] || sk.levels.length;
+          return h('div', { class: 'bar-row' }, h('span', null, sk.icon, ' ', sk.label),
+            h('div', { class: 'bar' }, h('div', { style: `width:${Math.round(100 * lvl / max)}%` })),
+            h('span', { class: 'muted small' }, lvl ? `${lvl}/${max} · ${sk.levels[lvl - 1].name}` : `0/${max}`));
+        }))
+      ];
+    return h('div', { class: 'card' }, h('h2', null, '🧭 מבחן מיקום'), body);
+  }
+  const unitName = id => { const u = UNITS.find(x => x.id === id); return u ? `${u.icon} ${u.title}` : id; };
+  const placementSummary = state => {
+    const pl = state && state.placement;
+    if (!pl) return '';
+    if (pl.skipped) return 'דילג';
+    return PSKILLS.map(sk => `${sk.label} ${(pl.levels || {})[sk.key] || 0}/${sk.levels.length}`).join('; ');
+  };
 
   const ACC = [
     ['readAloud', 'הקראת הוראות בעברית'],
@@ -396,11 +423,11 @@
   }
 
   function exportCsv(cls, rows) {
-    const header = ['תלמיד', 'פעילות אחרונה', 'שלב נוכחי', 'שיעורים', 'מילים', 'דקות 7 ימים', 'רצף', 'XP', ...SKILLS.map(([, l]) => l + ' %')];
+    const header = ['תלמיד', 'פעילות אחרונה', 'שלב נוכחי', 'שיעורים', 'מילים', 'דקות 7 ימים', 'רצף', 'XP', ...SKILLS.map(([, l]) => l + ' %'), 'מבחן מיקום'];
     const lines = rows.map(r => {
       const skills = (r.state && r.state.skills) || {};
       return [r.username, r.last_active ? new Date(r.last_active).toLocaleString('he-IL') : '', r.unit, r.lessons, r.words, Math.round(r.minutes7), r.streak, r.xp,
-        ...SKILLS.map(([k]) => { const s = skills[k]; const n = s ? s.ok + s.bad : 0; return n ? Math.round(100 * s.ok / n) : ''; })];
+        ...SKILLS.map(([k]) => { const s = skills[k]; const n = s ? s.ok + s.bad : 0; return n ? Math.round(100 * s.ok / n) : ''; }), placementSummary(r.state)];
     });
     download(`${cls.name}-${new Date().toISOString().slice(0, 10)}.csv`, [header, ...lines].map(l => l.map(csvCell).join(',')).join('\n'));
   }
@@ -548,6 +575,7 @@
           h('div', { class: 'stat' }, h('b', null, save.words_known || 0), 'מילים ומשפטים'),
           h('div', { class: 'stat' }, h('b', null, save.xp || 0), 'XP'),
           h('div', { class: 'stat' }, h('b', null, save.streak ? '🔥 ' + save.streak : '—'), 'רצף ימים'))),
+      placementCard(state),
       h('div', { class: 'card' },
         h('h2', null, 'מיומנויות'),
         h('div', { class: 'bars' }, SKILLS.map(([k, label]) => {
@@ -624,6 +652,7 @@
       const [course, items] = await Promise.all([get('content/course.json'), get('content/items.json')]);
       const c = E.resolveCourse(course, items);
       UNITS = c.units; BY_ID = c.byId;
+      PSKILLS = (await get('content/placement.json')).skills;
     } catch (e) { /* the dashboard still works without content titles */ }
 
     sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') setTimeout(renderNewPassword, 0); });

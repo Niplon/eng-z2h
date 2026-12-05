@@ -366,11 +366,13 @@
   }
 
   /** A lesson is unlocked when the previous lesson (in path order) has at least one star. */
-  function isUnlocked(progress, units, ui, li) {
+  /** testedOut: ids of units the student placed out of (placement test); they count as done. */
+  function isUnlocked(progress, units, ui, li, testedOut = []) {
     if (ui === 0 && li === 0) return true;
+    if (testedOut.includes(units[ui].id)) return true;
     let u = ui, l = li - 1;
     if (l < 0) { u -= 1; l = lessonCount(units[u]) - 1; }
-    return ((progress[units[u].id] || [])[l] || 0) > 0;
+    return testedOut.includes(units[u].id) || ((progress[units[u].id] || [])[l] || 0) > 0;
   }
 
   // ---------- Save-file migration ----------
