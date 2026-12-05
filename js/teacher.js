@@ -57,7 +57,7 @@
 
   function currentUnit(state) {
     if (!state || !state.progress) return 'עוד לא התחיל';
-    const skipped = (state.placement && state.placement.testedOut) || [];
+    const skipped = [...((state.placement && state.placement.testedOut) || []), ...(state.testOut || [])];
     for (const u of UNITS) {
       if (skipped.includes(u.id)) continue;
       const p = state.progress[u.id] || [];
@@ -596,7 +596,7 @@
         })) : h('p', { class: 'muted' }, 'אין מילים שחוזרות על עצמן בטעויות.'),
         h('h3', null, 'שיעורים אחרונים'),
         lr.data.length ? h('ul', { class: 'list' }, lr.data.slice(0, 10).map(l => h('li', null,
-          h('span', null, l.review ? '🧠 חזרה על טעויות' : `${unitTitle(l.unit_id)} · ${l.lesson != null ? 'שיעור ' + (l.lesson + 1) : ''}`),
+          h('span', null, l.review ? '🧠 חזרה על טעויות' : `${unitTitle(l.unit_id)} · ${l.lesson != null ? 'שיעור ' + (l.lesson + 1) : `⏩ מבחן דילוג (${l.steps - l.mistakes}/${l.steps})`}`),
           h('span', { class: 'muted small' }, '⭐'.repeat(l.stars || 0), ` · ${Math.max(1, Math.round((l.seconds || 0) / 60))} דק׳ · ${ago(l.at)}`))))
           : h('p', { class: 'muted' }, 'עוד לא סיים שיעורים מאז שהצטרף לכיתה.')),
       h('div', { class: 'card' },

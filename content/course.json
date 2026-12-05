@@ -94,6 +94,236 @@
       ]
     },
     {
+      "id": "ph1",
+      "title": "צלילים 1: s a t p i n",
+      "icon": "👂",
+      "kind": "phonics",
+      "tip": {
+        "he": "באנגלית לכל אות יש שם (כמו \"אֶס\") וגם צליל (כמו \"ססס\"). כדי לקרוא, מחברים צלילים: ס + אֶ + ט = sat. נתחיל משש אותיות שכבר מהן אפשר לקרוא מילים."
+      },
+      "items": [
+        "ph1.s",
+        "ph1.a",
+        "ph1.t",
+        "ph1.p",
+        "ph1.i",
+        "ph1.n",
+        "ph1.pin",
+        "ph1.pan",
+        "ph1.tap",
+        "ph1.nap",
+        "ph1.sit",
+        "ph1.ant",
+        "ph1.tin"
+      ]
+    },
+    {
+      "id": "ph2",
+      "title": "צלילים 2: m d g o c k",
+      "icon": "🐶",
+      "kind": "phonics",
+      "tip": {
+        "he": "עוד שש אותיות. שימו לב: c ו-k עושות אותו צליל (ק). o קצרה נשמעת כמו אָ, כמו ב-dog."
+      },
+      "items": [
+        "ph2.m",
+        "ph2.d",
+        "ph2.g",
+        "ph2.o",
+        "ph2.c",
+        "ph2.k",
+        "ph2.dog",
+        "ph2.cat",
+        "ph2.pig",
+        "ph2.map",
+        "ph2.cap",
+        "ph2.pot",
+        "ph2.kid"
+      ]
+    },
+    {
+      "id": "ph3",
+      "title": "צלילים 3: e u r h b f l",
+      "icon": "🐞",
+      "kind": "phonics",
+      "tip": {
+        "he": "e קצרה נשמעת כמו אֶ (bed), ו-u קצרה כמו אַ (cup). ההבדל בין b (ב) ל-d (ד): b — קודם הקו ואז העיגול."
+      },
+      "items": [
+        "ph3.e",
+        "ph3.u",
+        "ph3.r",
+        "ph3.h",
+        "ph3.b",
+        "ph3.f",
+        "ph3.l",
+        "ph3.bed",
+        "ph3.bus",
+        "ph3.hen",
+        "ph3.cup",
+        "ph3.bug",
+        "ph3.leg",
+        "ph3.red"
+      ]
+    },
+    {
+      "id": "ph4",
+      "title": "צלילים 4: j v w x y z q",
+      "icon": "🦊",
+      "kind": "phonics",
+      "tip": {
+        "he": "האותיות האחרונות. v נשמעת כמו ו (וילון), ו-w כמו ו עם שפתיים עגולות (וּוּ). q כמעט תמיד באה עם u: qu = קוו."
+      },
+      "items": [
+        "ph4.j",
+        "ph4.v",
+        "ph4.w",
+        "ph4.x",
+        "ph4.y",
+        "ph4.z",
+        "ph4.q",
+        "ph4.van",
+        "ph4.box",
+        "ph4.fox",
+        "ph4.web",
+        "ph4.jam",
+        "ph4.zip",
+        "ph4.yes"
+      ]
+    },
+    {
+      "id": "ph5",
+      "title": "צירופי עיצורים: st, fr, pl",
+      "icon": "🐸",
+      "kind": "phonics",
+      "tip": {
+        "he": "לפעמים שני עיצורים באים ביחד, ושומעים את שניהם: f + r = fr כמו ב-frog. קוראים לאט, צליל אחרי צליל, ואז מחברים."
+      },
+      "items": [
+        "ph5.frog",
+        "ph5.flag",
+        "ph5.stop",
+        "ph5.crab",
+        "ph5.drum",
+        "ph5.plant",
+        "ph5.swim",
+        "ph5.sled",
+        "ph5.nest",
+        "ph5.milk",
+        "ph5.hand"
+      ]
+    },
+    {
+      "id": "ph6",
+      "title": "צמדים: sh, ch, th, ck, ng",
+      "icon": "🚢",
+      "kind": "phonics",
+      "tip": {
+        "he": "יש צמדי אותיות שעושים צליל אחד חדש: sh = ש, ch = צ׳, th = צליל עם הלשון בין השיניים, ck = ק, ng = נג בסוף מילה."
+      },
+      "items": [
+        "ph6.ship",
+        "ph6.fish",
+        "ph6.shop",
+        "ph6.chip",
+        "ph6.lunch",
+        "ph6.bath",
+        "ph6.think",
+        "ph6.when",
+        "ph6.duck",
+        "ph6.sock",
+        "ph6.ring",
+        "ph6.king"
+      ]
+    },
+    {
+      "id": "ph7",
+      "title": "תנועות ארוכות: a_e, ai, ee, oa, igh",
+      "icon": "🎂",
+      "kind": "phonics",
+      "tip": {
+        "he": "e שקטה בסוף מילה הופכת את התנועה לארוכה: cap → cape. גם צמדים עושים תנועה ארוכה: ai/ay = אֵיי, ee/ea = אִי, oa/ow = אוֹ, igh = אַיי."
+      },
+      "items": [
+        "ph7.cake",
+        "ph7.bike",
+        "ph7.bone",
+        "ph7.cube",
+        "ph7.rain",
+        "ph7.snail",
+        "ph7.boat",
+        "ph7.snow",
+        "ph7.tree",
+        "ph7.sheep",
+        "ph7.leaf",
+        "ph7.light"
+      ]
+    },
+    {
+      "id": "ph8",
+      "title": "ar, ir, or וסיומות",
+      "icon": "🚗",
+      "kind": "phonics",
+      "tip": {
+        "he": "כש-r באה אחרי תנועה, הצליל משתנה: ar = אָר (car), or = אוֹר (horse), ir/ur/er = אֶר (bird). סיומות: -s = רבים, -ing = עכשיו, -ed = עבר."
+      },
+      "items": [
+        "ph8.car",
+        "ph8.star",
+        "ph8.farm",
+        "ph8.bird",
+        "ph8.shirt",
+        "ph8.nurse",
+        "ph8.horse",
+        "ph8.corn",
+        "ph8.cats",
+        "ph8.jumping",
+        "ph8.played",
+        "ph8.boxes"
+      ]
+    },
+    {
+      "id": "ph9",
+      "title": "מילים שזוכרים בעל פה",
+      "icon": "👀",
+      "kind": "phonics",
+      "tip": {
+        "he": "יש מילים נפוצות מאוד שלא נקראות לפי הכללים — כמו the, was, said. אותן זוכרים בעל פה, כמו תמונה. רואים אותן כל הזמן, אז שווה להכיר!"
+      },
+      "items": [
+        "ph9.the",
+        "ph9.a-article",
+        "ph9.is",
+        "ph9.are",
+        "ph9.was",
+        "ph9.said",
+        "ph9.you",
+        "ph9.they",
+        "ph9.we",
+        "ph9.he",
+        "ph9.she",
+        "ph9.of",
+        "ph9.to",
+        "ph9.do",
+        "ph9.what",
+        "ph9.where",
+        "ph9.who",
+        "ph9.have",
+        "ph9.one",
+        "ph9.come",
+        "ph9.some",
+        "ph9.there",
+        "ph9.my",
+        "ph9.your",
+        "ph9.all",
+        "ph9.from",
+        "ph9.could",
+        "ph9.because",
+        "ph9.friend",
+        "ph9.people"
+      ]
+    },
+    {
       "id": "greet",
       "title": "ברכות ונימוסים",
       "icon": "👋",

@@ -17,7 +17,7 @@ Speaking exercises use speech recognition where the browser supports it (Chrome,
 
 ## How it works
 
-- **18 units, 75 short lessons** (at most 12 steps each). Each unit opens with a Hebrew grammar tip, introduces 3–4 new items per lesson, and ends with a challenge. The path runs from the alphabet through everyday vocabulary to *to be*, tenses, questions, travel phrases and conversational expressions.
+- **27 units, 120 short lessons** (at most 12 steps each), including a 9-unit phonics track. Each unit opens with a Hebrew grammar tip, introduces 3–4 new items per lesson, and ends with a challenge. The path runs from the alphabet and letter sounds (phonics: sounds through keywords and pictures, blending, letter tiles, long vowels, sight words) through everyday vocabulary to *to be*, tenses, questions, travel phrases and conversational expressions.
 - **Exercise types:**
   - new-item card with audio (normal and slow 🐢)
   - multiple choice: English→Hebrew, Hebrew→English, listen→meaning, and the English-only listen→pick-what-you-heard
@@ -30,6 +30,7 @@ Speaking exercises use speech recognition where the browser supports it (Chrome,
   - No hearts by default. A wrong answer just comes back once at the end of the lesson.
   - Larger text and extra-spacing options.
 - **Optional aids** (Settings): Hebrew-letter pronunciation guide, translation exercises, challenge mode with hearts.
+- **Test out (⏩):** any unit can be skipped by passing its challenge (8 of 10).
 - **Placement test:** about 10 minutes, adaptive, offered on first launch (and in Settings). It scores letter names, letter sounds, decoding, spelling, vocabulary and listening separately, and lets students skip units they already know. Teachers see the result on the student's page.
 - **Progress:** XP, ranks, stars, daily streak, words known, accuracy per skill, and a review of mistakes. Each item's learning state (Leitner box) is tracked for the spaced repetition planned in the roadmap.
 - **Classes:** students join with the class code, a name and a 4-digit PIN (no email). Progress syncs to the teacher and works offline. Guests can still play without an account.

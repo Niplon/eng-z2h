@@ -68,7 +68,7 @@ test('a true beginner gets a short test and starts at the beginning', () => {
   assert.ok(!asked.some(q => ['sounds', 'decoding', 'spelling'].includes(q.skill)), 'reading skills are skipped');
 });
 
-test('knows letters and basic words but not sentences: tests out of the letter and first word units', () => {
+test('knows letters and basic words but cannot decode made-up words: starts the phonics track', () => {
   const { res } = simulate(q =>
     (q.skill === 'letters') || (q.skill === 'sounds' && q.level <= 2) ||
     (q.skill === 'decoding' && q.level === 1) || (q.skill === 'vocabulary' && q.level <= 2));
@@ -78,7 +78,8 @@ test('knows letters and basic words but not sentences: tests out of the letter a
   assert.equal(res.levels.spelling, 0);
   assert.equal(res.levels.vocabulary, 2);
   assert.equal(res.levels.listening, 0);
-  assert.deepEqual(res.testedOut, ['abc1', 'abc2', 'greet', 'numbers', 'colors', 'family', 'food', 'animals']);
+  // Reads real short words but not made-up ones: knows the letters, still needs the phonics track.
+  assert.deepEqual(res.testedOut, ['abc1', 'abc2']);
 });
 
 test('one lucky guess does not pass a level; one slip does not fail it', () => {

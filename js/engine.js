@@ -201,14 +201,94 @@
   const typeEx = (item, dir) => ({ type: 'type', dir, item, answer: item.en });
   const speakEx = item => ({ type: 'speak', item, answer: item.en });
 
+  // ----- Phonics exercises -----
+  // A bare sound can't be spoken reliably by text-to-speech, so a sound item is heard through its
+  // keyword ("sun" for s) and shown with the keyword's picture.
+  const audioOf = it => (it && (it.key || it.en)) || '';
+  const partsOf = it => it.parts || it.en.split('');
+
+  /** Hear the keyword → pick the letter(s) it starts with. */
+  // Two letters that make the same sound (c/k) can't both be options.
+  // Decoys also differ from each other, so a question never has two answers that sound alike.
+  function otherSounds(it, pool) {
+    const seen = new Set([it.say]);
+    return pool.filter(o => o.kind === 'sound' && o.en !== it.en && !seen.has(o.say) && seen.add(o.say));
+  }
+  function soundChoice(it, pool, rng) {
+    const others = otherSounds(it, shuffle(pool, rng)).map(o => o.en);
+    const options = shuffle([it.en, ...[...new Set(others)].slice(0, 3)], rng);
+    return { type: 'choose', dir: 'sound', item: it, options, answer: it.en };
+  }
+  /** See a letter → pick the picture whose word starts with that sound. */
+  function soundPic(it, pool, rng) {
+    const others = otherSounds(it, shuffle(pool, rng).filter(o => o.pic && o.pic !== it.pic && !o.at)).map(o => o.pic);
+    return { type: 'choose', dir: 'soundpic', item: it, options: shuffle([it.pic, ...[...new Set(others)].slice(0, 3)], rng), answer: it.pic };
+  }
+  /** Read a word → pick its picture. */
+  function picChoice(it, pool, rng) {
+    const others = shuffle(pool.filter(o => o.kind === 'word' && o.pic && o.pic !== it.pic), rng).map(o => o.pic);
+    return { type: 'choose', dir: 'pic', item: it, options: shuffle([it.pic, ...[...new Set(others)].slice(0, 3)], rng), answer: it.pic };
+  }
+  /** Hear a word → pick how it's written, among words spelled like it (cat / cot / cut). */
+  function hearSimilar(it, pool, rng) {
+    const cands = [...new Set(pool.filter(o => o.kind === 'word' && o.en !== it.en).map(o => o.en))]
+      .map(w => [w, levenshtein(w.toLowerCase(), it.en.toLowerCase()) + rng() * 0.5])
+      .sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
+    return { type: 'choose', dir: 'hear', item: it, options: shuffle([it.en, ...cands], rng), answer: it.en };
+  }
+  /** Hear a word → build it from letter tiles (digraphs such as sh stay one tile), plus 2 decoys. */
+  function tilesEx(it, pool, rng) {
+    const parts = partsOf(it);
+    const own = new Set(parts);
+    const decoys = [];
+    for (const o of shuffle(pool.filter(o => o.kind === 'word' || o.kind === 'sound'), rng)) {
+      for (const g of partsOf(o)) if (decoys.length < 2 && !own.has(g) && !decoys.includes(g)) decoys.push(g);
+      if (decoys.length >= 2) break;
+    }
+    return { type: 'tiles', item: it, parts, tiles: shuffle([...parts, ...decoys], rng), answer: it.en };
+  }
+
+  function buildPhonics(unit, li, opts, rng, pool) {
+    const speech = opts.speech !== false;
+    const items = unit.items;
+    const check = it => it.kind === 'sound' ? soundChoice(it, pool, rng) : it.pic ? picChoice(it, pool, rng) : hearSimilar(it, pool, rng);
+    const ex = [];
+    if (!isChallenge(unit, li)) {
+      const sizes = chunkSizes(items.length);
+      const start = sizes.slice(0, li).reduce((a, b) => a + b, 0);
+      const focus = items.slice(start, start + sizes[li]);
+      const seenBefore = items.slice(0, start);
+      if (li === 0 && unit.tip) ex.push({ type: 'tip', tip: unit.tip, unit: { title: unit.title, icon: unit.icon } });
+      for (const it of focus) ex.push({ type: 'intro', item: it }, check(it));
+      const practice = shuffle(focus, rng).concat(shuffle(seenBefore, rng)).slice(0, 3).map((it, i) =>
+        it.kind === 'sound' ? (i % 2 ? soundChoice(it, pool, rng) : soundPic(it, pool, rng))
+          : [tilesEx, (x) => typeEx(x, 'listen'), hearSimilar][i % 3](it, pool, rng));
+      const sayable = focus.filter(it => it.kind === 'word');
+      if (speech && sayable.length) practice.push(speakEx(pick(sayable, rng)));
+      ex.push(...shuffle(practice, rng));
+    } else {
+      shuffle(items, rng).slice(0, 10).forEach((it, i) => {
+        const r = i % 5;
+        if (it.kind === 'sound') ex.push(r % 2 ? soundChoice(it, pool, rng) : soundPic(it, pool, rng));
+        else if (r === 0) ex.push(tilesEx(it, pool, rng));
+        else if (r === 1) ex.push(typeEx(it, 'listen'));
+        else if (r === 2) ex.push(it.pic ? picChoice(it, pool, rng) : hearSimilar(it, pool, rng));
+        else if (r === 3) ex.push(hearSimilar(it, pool, rng));
+        else ex.push(speech ? speakEx(it) : tilesEx(it, pool, rng));
+      });
+    }
+    return capSteps(ex);
+  }
+
   /**
    * Translation-free version of an exercise list (D5: translation is an option).
    * Hebrew stays on intro cards and tips (explanation); practice becomes English only.
    */
+  const ENGLISH_ONLY_DIRS = ['hear', 'sound', 'soundpic', 'pic'];
   function englishOnly(list, pool, rng) {
     const out = [];
     for (const ex of list) {
-      if (ex.type === 'choose' && ex.dir !== 'hear') out.push(choice(ex.item, pool, 'hear', rng));
+      if (ex.type === 'choose' && !ENGLISH_ONLY_DIRS.includes(ex.dir)) out.push(choice(ex.item, pool, 'hear', rng));
       else if (ex.type === 'type' && ex.dir === 'he2en') out.push(typeEx(ex.item, 'listen'));
       else if (ex.type === 'build' && !ex.listen) out.push({ ...ex, listen: true });
       else if (ex.type === 'match') continue;
@@ -229,6 +309,8 @@
     const pool = unit.items.concat(opts.pool || []);
     const items = unit.items;
     const letters = unit.kind === 'letters';
+    // Phonics practice is already English-only (sounds, pictures, tiles), so translation doesn't change it.
+    if (unit.kind === 'phonics') return buildPhonics(unit, li, opts, rng, pool);
     let ex = [];
 
     if (!isChallenge(unit, li)) {
@@ -294,6 +376,8 @@
     const speech = opts.speech !== false;
     const pool = items.concat(opts.pool || []);
     let ex = shuffle(items, rng).slice(0, 10).map((it, i) => {
+      if (it.kind === 'sound') return i % 2 ? soundChoice(it, pool, rng) : soundPic(it, pool, rng);
+      if (it.parts && i % 4 === 1) return tilesEx(it, pool, rng);
       const isSentence = it.kind === 'sentence';
       switch (i % 4) {
         case 0: return typeEx(it, it.kind === 'letter' ? 'listen' : 'he2en');
@@ -310,7 +394,9 @@
 
   /** Which framework skill an exercise practises. */
   function skillOf(ex) {
-    if (ex.item && ex.item.kind === 'letter') return 'letters';
+    if (ex.item && (ex.item.kind === 'letter' || ex.item.kind === 'sound')) return 'letters';
+    if (ex.type === 'tiles') return 'writing';
+    if (ex.type === 'choose' && ex.dir === 'pic') return 'reading';
     if (ex.type === 'speak') return 'speaking';
     if (ex.type === 'type') return 'writing';
     if (ex.type === 'build') return ex.listen ? 'listening' : 'reading';
@@ -398,13 +484,26 @@
     };
   }
 
+  /**
+   * The phonics units were added in front of the word units (R2). Students who had already moved past
+   * them keep their place: return the phonics units to count as done for them.
+   */
+  function legacyPhonicsSkips(progress, units) {
+    const ph = units.filter(u => u.kind === 'phonics');
+    if (!ph.length) return [];
+    const last = units.indexOf(ph[ph.length - 1]);
+    const movedOn = units.slice(last + 1).some(u => (progress[u.id] || []).some(Boolean));
+    return movedOn ? ph.filter(u => !(progress[u.id] || []).filter(Boolean).length).map(u => u.id) : [];
+  }
+
   const api = {
     NEW_PER_LESSON, MAX_STEPS, SPEECH_PASS, KNOWN_BOX,
     resolveCourse, chunkSizes, lessonCount, isChallenge, lessonName,
     normalize, levenshtein, similarity, checkTyped, speechScore,
     mulberry32, shuffle, buildLesson, buildReview, englishOnly, tokens,
     skillOf, updateItemState, isKnown,
-    starsFor, xpFor, rankFor, dayKey, updateStreak, isUnlocked, migrateV1
+    starsFor, xpFor, rankFor, dayKey, updateStreak, isUnlocked, migrateV1,
+    audioOf, partsOf, legacyPhonicsSkips, ENGLISH_ONLY_DIRS
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Z2H_ENGINE = api;

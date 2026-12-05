@@ -73,6 +73,11 @@
   ],
   "unlock": [
     { "units": ["abc1", "abc2"], "need": { "letters": 2 } },
+    { "units": ["ph1", "ph2", "ph3", "ph4"], "need": { "sounds": 2, "decoding": 2 } },
+    { "units": ["ph5", "ph6"], "need": { "sounds": 2, "decoding": 3 } },
+    { "units": ["ph7"], "need": { "decoding": 4 } },
+    { "units": ["ph8"], "need": { "decoding": 5 } },
+    { "units": ["ph9"], "need": { "decoding": 4, "vocabulary": 1 } },
     { "units": ["greet", "numbers", "colors"], "need": { "vocabulary": 1 } },
     { "units": ["family", "food", "animals"], "need": { "vocabulary": 2 } },
     { "units": ["home", "verbs"], "need": { "vocabulary": 3 } },

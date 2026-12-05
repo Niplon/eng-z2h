@@ -242,3 +242,13 @@ details[open] > summary::after { content: '▴'; }
 .part-label { color: var(--muted); font-size: .85rem; }
 .unit.tested-out header h3 { display: flex; flex-direction: column; }
 .tested-badge { color: var(--ok); font-size: .8rem; font-weight: 700; }
+
+/* Phonics */
+.pic { font-size: 3.2rem; line-height: 1.1; }
+.pic.small { font-size: 1.6rem; vertical-align: middle; }
+.options.grid .pic { font-size: 2.6rem; }
+.keyword { font-size: 1.3rem; font-weight: 700; }
+.big-letter { font-size: 3.6rem; font-weight: 800; }
+.letter-tile { min-width: 3rem; font-size: 1.5rem; font-weight: 800; }
+.tiles-answer { justify-content: center; }
+.test-out-btn { font-size: 1.1rem; }

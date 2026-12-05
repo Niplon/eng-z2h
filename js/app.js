@@ -55,7 +55,7 @@
   const CLOUD = window.Z2H_CLOUD || { enabled: false, profile: () => null };
 
   const defaultState = () => ({
-    v: 2, xp: 0, progress: {}, streak: 0, lastDay: null, weak: {}, items: {}, skills: {},
+    v: 2, xp: 0, progress: {}, streak: 0, lastDay: null, weak: {}, items: {}, skills: {}, testOut: [],
     settings: { ...DEFAULT_SETTINGS }
   });
 
@@ -63,7 +63,13 @@
   const storeKey = () => { const p = CLOUD.profile(); return p ? `${STORE_KEY}:${p.id}` : STORE_KEY; };
 
   function normalizeState(s) {
-    return { ...defaultState(), ...s, settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) } };
+    const st = { ...defaultState(), ...s, settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) } };
+    // Students who were already past the ABCs when the phonics units arrived keep their place.
+    if (!st.phonicsChecked && UNITS.length) {
+      st.testOut = [...new Set([...(st.testOut || []), ...E.legacyPhonicsSkips(st.progress || {}, UNITS)])];
+      st.phonicsChecked = true;
+    }
+    return st;
   }
 
   function load() {
@@ -107,7 +113,7 @@
   }
 
   /** Units the student placed out of in the placement test (they count as done). */
-  const testedOut = () => (state.placement && state.placement.testedOut) || [];
+  const testedOut = () => [...((state.placement && state.placement.testedOut) || []), ...(state.testOut || [])];
   const wordsKnown = () => Object.entries(state.items).filter(([id, s]) => E.isKnown(s) && BY_ID.has(id)).length;
 
   // ---------- Audio: text to speech (English + Hebrew) ----------
@@ -274,6 +280,7 @@
           h('span', { class: 'ic' }, unit.icon),
           h('h3', null, unit.title, skipped && h('small', { class: 'tested-badge' }, '✓ עברתם במבחן המיקום')),
           h('span', { class: 'num' }, `שלב ${ui + 1}`),
+          ui > 0 && !skipped && !unitDone(unit) && h('button', { class: 'icon-btn test-out-btn', 'aria-label': 'מבחן דילוג', title: 'מבחן דילוג', onclick: () => renderTestOutIntro(ui) }, '⏩'),
           h('button', { class: 'icon-btn', 'aria-label': 'טיפ', onclick: () => tip.classList.toggle('hidden') }, '💡')),
         h('div', { class: 'lessons' }, nodes),
         tip));
@@ -285,6 +292,8 @@
     const cur = app.querySelector('.lesson-node.current');
     if (cur && completed > 0) cur.scrollIntoView({ block: 'center' });
   }
+
+  const unitDone = unit => { const p = state.progress[unit.id] || []; for (let l = 0; l < E.lessonCount(unit); l++) if (!p[l]) return false; return true; };
 
   const SKILLS = [
     ['letters', 'אותיות', '🔤'], ['vocabulary', 'אוצר מילים', '📚'], ['listening', 'הבנת הנשמע', '👂'],
@@ -501,7 +510,10 @@
   let run = null;       // current lesson run
   let keyHandler = null;
 
-  const poolFor = unit => UNITS.filter(u => u !== unit && u.kind === unit.kind).flatMap(u => u.items);
+  // Phonics options and decoys come only from what was already taught (this unit and earlier ones).
+  const poolFor = unit => unit.kind === 'phonics'
+    ? UNITS.slice(0, UNITS.indexOf(unit)).filter(u => u.kind === 'phonics').flatMap(u => u.items)
+    : UNITS.filter(u => u !== unit && u.kind === unit.kind).flatMap(u => u.items);
   const lessonOpts = pool => ({ speech: speechAvailable(), translation: opt().translation, pool });
 
   function startLesson(ui, li) {
@@ -521,7 +533,7 @@
   }
 
   function nextExercise() {
-    if (opt().hearts && run.hearts <= 0) return renderFail();
+    if (opt().hearts && !run.testOut && run.hearts <= 0) return renderFail();
     if (!run.queue.length) return finishLesson();
     renderExercise(run.queue[0]);
   }
@@ -598,7 +610,8 @@
       if (opt().hearts) run.hearts -= 1;
       sfx('bad');
       // Retry each wrong exercise once at the end of the lesson.
-      if (!run.retried.has(ex)) { run.retried.add(ex); run.queue.push(ex); run.total += 1; } else run.done += 1;
+      // (A test-out is scored once, so nothing is retried.)
+      if (!run.testOut && !run.retried.has(ex)) { run.retried.add(ex); run.queue.push(ex); run.total += 1; } else run.done += 1;
     }
     if (ex.type === 'match') ex.pairs.forEach(p => record(p, result, ex));
     else record(ex.item, result, ex);
@@ -620,12 +633,12 @@
         h('div', { style: 'font-size:2rem' }, result === 'soft' ? '💬' : ok ? '✅' : '❌'),
         h('div', { style: 'flex:1' },
           h('div', { class: 'title' }, title),
-          showAnswer && ex.item && h('div', { class: 'detail' }, en(ex.item.en),
+          showAnswer && ex.item && h('div', { class: 'detail' }, ex.item.pic && ex.item.kind !== 'sound' ? ex.item.pic + ' ' : '', en(ex.item.en),
             h('span', { style: 'color:var(--muted)' }, ' — ', ex.item.he)),
           info.heard && h('div', { class: 'detail', style: 'color:var(--muted)' }, 'שמעתי: ', en(info.heard))),
-        ex.item && speakerBtn(ex.item.en)),
+        ex.item && speakerBtn(E.audioOf(ex.item))),
       h('div', { class: 'actions' }, cont));
-    if (ex.item && (result !== 'correct' || ex.type === 'type')) speak(ex.item.en);
+    if (ex.item && (result !== 'correct' || ex.type === 'type' || ex.dir === 'pic')) speak(E.audioOf(ex.item));
     cont.focus();
   }
 
@@ -634,7 +647,7 @@
     run.view = shell();
     run.autoplay = [];
     run.instruction = null;
-    const fn = { tip: exTip, intro: exIntro, choose: exChoose, type: exType, build: exBuild, match: exMatch, speak: exSpeak }[ex.type];
+    const fn = { tip: exTip, intro: exIntro, choose: exChoose, type: exType, build: exBuild, match: exMatch, speak: exSpeak, tiles: exTiles }[ex.type];
     fn(ex, run.view);
     const parts = [];
     if (opt().readAloud && run.instruction) parts.push({ text: run.instruction, lang: 'he' });
@@ -661,22 +674,29 @@
   // ----- Intro card: a new letter / word / sentence -----
   function exIntro(ex, { stage, footer }) {
     const it = ex.item;
+    const audio = E.audioOf(it);
+    const sound = it.kind === 'sound';
     stage.append(
-      instruction({ letter: 'אות חדשה', sentence: 'משפט חדש' }[it.kind] || 'מילה חדשה'),
+      instruction({ letter: 'אות חדשה', sentence: 'משפט חדש', sound: 'צליל חדש' }[it.kind] || 'מילה חדשה'),
       h('div', { class: 'intro-card pop' },
         h('span', { class: 'badge-new' }, 'חדש!'),
+        it.pic && !sound && h('div', { class: 'pic' }, it.pic),
         h('div', { class: 'word en', lang: 'en' }, it.kind === 'letter' ? `${it.en} ${it.en.toLowerCase()}` : it.en),
-        opt().showSay && it.say && h('div', { class: 'say' }, 'נשמע כמו: ', it.say),
+        sound ? h('div', { class: 'say' }, 'הצליל: ', it.say)
+          : opt().showSay && it.say && h('div', { class: 'say' }, 'נשמע כמו: ', it.say),
+        sound && h('div', { class: 'keyword' }, h('span', { class: 'pic small' }, it.pic), ' ', en(it.key)),
         h('div', { class: 'meaning' }, it.he),
-        h('div', { class: 'listen-row' }, speakerBtn(it.en, { big: true }), speakerBtn(it.en, { slow: true }))));
+        h('div', { class: 'listen-row' }, speakerBtn(audio, { big: true }), speakerBtn(audio, { slow: true }))));
     const btn = h('button', { class: 'btn wide', onclick: advance }, 'הבנתי, המשך');
     footer.replaceChildren(h('div', { class: 'actions' }, btn));
-    auto(it.en);
+    auto(audio);
     btn.focus();
   }
 
   // ----- Multiple choice -----
-  function exChoose(ex, { stage, footer }) {
+  function exChoose(ex, view) {
+    if (['sound', 'soundpic', 'pic'].includes(ex.dir)) return exPhonicsChoose(ex, view);
+    const { stage, footer } = view;
     const it = ex.item;
     let selected = null;
     // Without the pronunciation aid a "which letter is ⟨Hebrew name⟩" prompt becomes a listening one.
@@ -719,6 +739,75 @@
       const n = parseInt(e.key, 10);
       if (n >= 1 && n <= buttons.length) buttons[n - 1].click();
     };
+  }
+
+  // ----- Phonics: sound → letter, letter → picture, word → picture -----
+  function exPhonicsChoose(ex, { stage, footer }) {
+    const it = ex.item;
+    let selected = null;
+    const end = it.at === 'end';
+    const titles = {
+      sound: end ? 'באיזה צליל נגמרת המילה?' : 'באיזה צליל מתחילה המילה?',
+      soundpic: end ? 'איזו תמונה נגמרת בצליל הזה?' : 'איזו תמונה מתחילה בצליל הזה?',
+      pic: 'קראו את המילה ובחרו תמונה'
+    };
+    stage.appendChild(instruction(titles[ex.dir]));
+    if (ex.dir === 'sound') {
+      stage.appendChild(h('div', { class: 'prompt' }, h('span', { class: 'pic' }, it.pic), speakerBtn(it.key, { big: true }), speakerBtn(it.key, { slow: true })));
+      auto(it.key);
+    } else if (ex.dir === 'soundpic') {
+      stage.appendChild(h('div', { class: 'prompt' }, h('span', { class: 'word en big-letter', lang: 'en' }, it.en),
+        h('span', { class: 'say' }, 'הצליל: ', it.say)));
+    } else {
+      // Reading on purpose: no audio until the answer is checked.
+      stage.appendChild(h('div', { class: 'prompt' }, h('span', { class: 'word en', lang: 'en' }, it.en)));
+    }
+    const ctl = checkFooter(footer, () => selected == null ? null : { result: selected === ex.answer ? 'correct' : 'wrong' });
+    let options = ex.options;
+    if (opt().fewerChoices && options.length > 3) { const drop = options.find(o => o !== ex.answer); options = options.filter(o => o !== drop); }
+    // The words behind the pictures, so choosing a picture can say its word.
+    const wordOfPic = new Map([...BY_ID.values()].filter(x => x.pic).map(x => [x.pic, x.key || x.en]));
+    const buttons = options.map((o, i) => {
+      const b = h('button', {
+        class: 'option', onclick: () => {
+          selected = o;
+          buttons.forEach(x => x.classList.toggle('selected', x === b));
+          if (ex.dir === 'soundpic' && wordOfPic.has(o)) speak(wordOfPic.get(o));
+          ctl.refresh();
+        }
+      }, h('span', { class: 'opt-num' }, String(i + 1)), ex.dir === 'sound' ? en(o, 'letter-opt') : h('span', { class: 'pic' }, o));
+      return b;
+    });
+    stage.appendChild(h('div', { class: 'options grid' }, buttons));
+    keyHandler = (e) => { const n = parseInt(e.key, 10); if (n >= 1 && n <= buttons.length) buttons[n - 1].click(); };
+  }
+
+  // ----- Phonics: build a word from letter tiles -----
+  function exTiles(ex, { stage, footer }) {
+    const it = ex.item;
+    stage.append(instruction('הקשיבו ובנו את המילה מהאותיות'),
+      h('div', { class: 'listen-row' }, it.pic && h('span', { class: 'pic' }, it.pic), speakerBtn(it.en, { big: true }), speakerBtn(it.en, { slow: true })));
+    auto(it.en);
+    const answer = h('div', { class: 'build-answer tiles-answer', 'aria-label': 'התשובה שלכם', dir: 'ltr' });
+    const bank = h('div', { class: 'build-bank', dir: 'ltr' });
+    const chosen = [];
+    const ctl = checkFooter(footer, () => chosen.length
+      ? { result: chosen.map(c => c.g).join('') === ex.answer ? 'correct' : 'wrong' } : null);
+    ex.tiles.forEach(g => {
+      const tile = h('button', { class: 'tile en letter-tile', lang: 'en' }, g);
+      tile.addEventListener('click', () => {
+        if (tile.classList.contains('used')) return;
+        tile.classList.add('used');
+        const entry = { g };
+        const placed = h('button', { class: 'tile en letter-tile pop', lang: 'en' }, g);
+        placed.addEventListener('click', () => { chosen.splice(chosen.indexOf(entry), 1); placed.remove(); tile.classList.remove('used'); ctl.refresh(); });
+        chosen.push(entry);
+        answer.appendChild(placed);
+        ctl.refresh();
+      });
+      bank.appendChild(tile);
+    });
+    stage.append(answer, bank);
   }
 
   // ----- Typing (translate or dictation) -----
@@ -942,7 +1031,72 @@
 
   // ---------- End of lesson ----------
 
+  // ---------- Test out of a unit ----------
+  // The unit's challenge without speaking (it can't be failed) and without retries. Passing it
+  // counts this unit and every earlier unfinished one as done ("jump here").
+
+  const TEST_OUT_PASS = 0.8;
+
+  function renderTestOutIntro(ui) {
+    if (synth) synth.cancel();
+    const unit = UNITS[ui];
+    const text = `מבחן דילוג: ${unit.title}. אם תענו נכון על לפחות 8 מתוך 10 שאלות, תוכלו לדלג לשלב הזה ולהמשיך ממנו — גם על השלבים שלפניו. אם לא, לא נורא: פשוט ממשיכים ללמוד כרגיל.`;
+    app.replaceChildren(h('div', { class: 'lesson' },
+      h('div', { class: 'lesson-top' }, h('button', { class: 'icon-btn', 'aria-label': 'יציאה', onclick: renderHome }, '✖')),
+      h('div', { class: 'stage' },
+        h('div', { class: 'intro-card pop' },
+          h('div', { style: 'font-size:3rem' }, '⏩'),
+          h('div', { class: 'meaning' }, unit.icon, ' ', unit.title),
+          h('p', { class: 'tip-text' }, text),
+          h('button', { class: 'btn ghost', onclick: () => speakHe(text) }, '🔈 הקראה'))),
+      h('div', { class: 'footer' }, h('div', { class: 'actions' },
+        h('button', { class: 'btn ghost', onclick: renderHome }, 'חזרה'),
+        h('button', { class: 'btn wide', onclick: () => startTestOut(ui) }, 'מתחילים')))));
+    if (opt().readAloud) speakHe(text);
+  }
+
+  function startTestOut(ui) {
+    const unit = UNITS[ui];
+    const exercises = E.buildLesson(unit, E.lessonCount(unit) - 1, { ...lessonOpts(poolFor(unit)), speech: false });
+    beginRun({ unitIdx: ui, testOut: true, kind: unit.kind, exercises });
+  }
+
+  function finishTestOut() {
+    const total = run.total, right = total - run.mistakes;
+    const passed = right >= Math.ceil(total * TEST_OUT_PASS);
+    const unit = UNITS[run.unitIdx];
+    const gained = passed ? 20 : 5;
+    state.xp += gained;
+    if (passed) {
+      const skip = UNITS.slice(0, run.unitIdx + 1).filter(u => !unitDone(u)).map(u => u.id);
+      state.testOut = [...new Set([...(state.testOut || []), ...skip])];
+    }
+    Object.assign(state, E.updateStreak(state));
+    if (CLOUD.queue) {
+      CLOUD.queue('lesson', {
+        unit_id: unit.id, lesson: null, review: false, stars: passed ? 3 : 0, steps: total, mistakes: run.mistakes,
+        seconds: Math.round((Date.now() - run.startedAt) / 1000)
+      });
+    }
+    save({ now: true });
+    if (CLOUD.flush) CLOUD.flush();
+    sfx(passed ? 'win' : 'bad');
+    const next = UNITS[run.unitIdx + 1];
+    const headline = passed
+      ? `עברתם! ${right} מתוך ${total}. ${next ? 'ממשיכים מ: ' + next.title : 'סיימתם את המסלול!'}`
+      : `${right} מתוך ${total} — עוד לא הפעם (צריך ${Math.ceil(total * TEST_OUT_PASS)}). השיעורים של השלב יעזרו, וזה ילך מהר.`;
+    app.replaceChildren(h('div', { class: 'result' },
+      h('div', { class: 'big pop' }, passed ? '🚀' : '💪'),
+      h('h2', null, passed ? 'דילגתם!' : 'כמעט'),
+      h('p', null, headline, ' ', heSpeaker(headline)),
+      h('div', { class: 'boxes' }, h('div', { class: 'box' }, h('b', null, '+' + gained), 'XP')),
+      h('button', { class: 'btn', onclick: renderHome }, 'המשך')));
+    if (opt().readAloud) speakHe(headline);
+    run = null;
+  }
+
   function finishLesson() {
+    if (run.testOut) return finishTestOut();
     const stars = E.starsFor(run.mistakes);
     const gained = E.xpFor(run.exercises.length, run.mistakes);
     const before = E.rankFor(state.xp, RANKS).index;

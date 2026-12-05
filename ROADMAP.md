@@ -42,7 +42,7 @@ A static web game with no build step: `index.html`, `js/data.js` (content), `js/
 
 | Area | Status |
 |---|---|
-| 0. Diagnose | ✅ Placement test (R2). Per-unit "test out" still to come. |
+| 0. Diagnose | ✅ Placement test and per-unit "test out" (R2). |
 | 1. Alphabet and sounds | 🟡 Letter *names* in A–Z order. No sounds, no high-use-first order, no handwriting, no pictures. |
 | 2. Phonics and decoding | ❌ Missing |
 | 3. Core vocabulary | 🟡 About 120 words, no spaced repetition, no pictures |
@@ -133,11 +133,13 @@ Changes from the original plan:
 
 The main path for near-beginners (D1). It replaces `abc1`/`abc2`.
 
-- **Placement test (M):** ✅ built (December 2026). About 10 minutes, adaptive, scored separately for letter sounds, letter names, decoding (real and made-up words), listening, vocabulary and spelling. It sets the starting point and unlocks content, and the result shows on the dashboard. Any unit also gets **"test out"** (still to do).
+- **Placement test (M):** ✅ built (December 2026). About 10 minutes, adaptive, scored separately for letter sounds, letter names, decoding (real and made-up words), listening, vocabulary and spelling. It sets the starting point and unlocks content, and the result shows on the dashboard. Any unit also gets **"test out"** ✅ (⏩ on the unit: its challenge without speaking or retries; 8 of 10 right counts that unit and every earlier unfinished one as done).
   - How it works: each skill climbs its levels (`content/placement.json`). A level is passed with 2 right answers and failed with 2 wrong ones, and the skill stops at the first failed level. "לא יודע/ת" counts as wrong, so guessing isn't needed. Reading skills are skipped when the letters aren't there yet, so a true beginner answers about 6 questions.
   - No right/wrong feedback during the test. The result screen shows each skill and where the student starts.
   - Units are "tested out" as a prefix of the course, by the rules in `content/placement.json`. A retake never locks a unit again. Tested-out units stay playable but don't add to words known.
   - The result is stored in the student's save (`state.placement`), which already syncs, so no new table was needed. When the phonics track replaces `abc1`/`abc2`, the letter, sound and decoding levels will choose the phonics starting point.
+- **Phonics track — status (December 2026):** ✅ units `ph1`–`ph9` come after the ABCs and before the word units: the four letter-sound groups with short words made only from taught letters, blends, digraphs, long vowels, r-controlled vowels and endings, and 30 sight words. Students who were already past the ABCs skip them automatically; the placement test places into them by sounds and decoding level. Still to do: b/d/p/q "odd one out", trace-then-copy, decodable micro-texts, and the remaining ~20 sight words. `abc1`/`abc2` (letter names) stay as the first two units for now.
+  - Text-to-speech can't say a bare sound reliably, so each sound is taught through a keyword with a picture (s → sun ☀️) plus its Hebrew-letter equivalent (ס). Pictures are emoji for now (OpenMoji later).
 - **Phonics sequence:**
   1. Letter sounds in groups: s a t p i n → m d g o c k → e u r h b f l → j v w x y z q
   2. Blending 3-letter short-vowel words (sat, pin, dog)
@@ -148,10 +150,10 @@ The main path for near-beginners (D1). It replaces `abc1`/`abc2`.
   7. R-controlled vowels (car, bird) and common endings (-ing, -ed, -s)
   8. About 50 high-frequency irregular sight words (the, was, said, you, are…)
 - **New exercise types:**
-  - Hear a sound → pick the letter.
-  - Blend the sounds → pick the picture.
-  - Build a word from letter tiles.
-  - Minimal-pair listening (ship/sheep, very/wary, think/sink).
+  - Hear a sound → pick the letter. ✅ (through the keyword; also letter → picture)
+  - Blend the sounds → pick the picture. ✅ (read the word → pick the picture)
+  - Build a word from letter tiles. ✅ (digraphs are one tile)
+  - Minimal-pair listening (ship/sheep, very/wary, think/sink). ✅ (hear → pick among words spelled alike)
   - Spot the odd letter (b/d/p/q).
   - **Trace, then copy** on a touch canvas (multisensory: see, say, hear, write).
 - **Decodable micro-texts** for teens (2–5 sentences using only the patterns taught so far), with read-along highlighting.

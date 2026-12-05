@@ -37,7 +37,9 @@ test('content: ids are unique, stable-looking and every unit resolves', () => {
   for (const it of itemsDoc.items) {
     assert.match(it.id, /^[a-z0-9]+\.[a-z0-9-]+$/);
     assert.ok(it.en && it.he, 'item missing text: ' + it.id);
-    assert.ok(['letter', 'word', 'sentence'].includes(it.kind));
+    assert.ok(['letter', 'sound', 'word', 'sentence'].includes(it.kind));
+    if (it.kind === 'sound') assert.ok(it.key && it.pic && it.say, 'sound needs a keyword, picture and Hebrew sound: ' + it.id);
+    if (it.parts) assert.equal(it.parts.join(''), it.en, 'parts must spell the word: ' + it.id);
   }
   const used = new Set(course.units.flatMap(u => u.items));
   for (const id of ids) assert.ok(used.has(id), 'item not used by any unit: ' + id);
@@ -70,7 +72,7 @@ test('every lesson of every unit is valid, short, and respects options', () => {
           for (const e of ex) {
             if (!speech) assert.notEqual(e.type, 'speak', where);
             if (!translation) {
-              assert.ok(!(e.type === 'choose' && e.dir !== 'hear'), where + ' translation choice');
+              assert.ok(!(e.type === 'choose' && !E.ENGLISH_ONLY_DIRS.includes(e.dir)), where + ' translation choice');
               assert.ok(!(e.type === 'type' && e.dir === 'he2en'), where + ' translation typing');
               assert.ok(!(e.type === 'build' && !e.listen), where + ' build from Hebrew');
               assert.notEqual(e.type, 'match', where);
