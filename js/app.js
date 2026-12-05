@@ -349,7 +349,7 @@
     const p = CLOUD.profile();
     return h('div', { class: 'account-row' }, p
       ? h('button', { class: 'chip', onclick: () => { const d = app.querySelector('details.settings'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); } } },
-        '👤 ', p.username, ' · ', p.className, CLOUD.pending() ? ' · ⏳' : ' · ☁️')
+        '👤 ', h('bdi', null, p.username), ' · ', h('bdi', null, p.className), CLOUD.pending() ? ' · ⏳' : ' · ☁️')
       : h('button', { class: 'chip', onclick: () => renderAccount('join') }, '🔑 התחברות לכיתה — שומרים את ההתקדמות אצל המורה'));
   }
 
@@ -461,8 +461,9 @@
         state = normalizeState(remote);
         try { localStorage.setItem(storeKey(), JSON.stringify(state)); } catch (e) { /* ignore */ }
         changed = true;
-      } else if (!remote && CLOUD.profile()) {
-        save({ now: true });
+      } else if (CLOUD.profile() && (!remote || (state.savedAt || 0) > (remote.savedAt || 0))) {
+        // This device has a newer save (e.g. played offline, then the app was closed): upload it.
+        CLOUD.pushState(state, summary(), true);
       }
     } catch (e) { /* offline */ }
     CLOUD.flush();

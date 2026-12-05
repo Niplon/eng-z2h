@@ -1,5 +1,5 @@
 /* Offline support: serve the app from cache, refresh the cache in the background. Bump VERSION on release. */
-const VERSION = 'z2h-r1-3';
+const VERSION = 'z2h-r1-4';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/engine.js', 'js/app.js', 'js/cloud.js', 'js/config.js', 'vendor/supabase.js',

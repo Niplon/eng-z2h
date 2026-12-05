@@ -33,9 +33,14 @@
   const msgEl = () => h('div', { role: 'status' });
   const setMsg = (el, text, ok) => { el.className = ok ? 'success' : 'error'; el.textContent = text; };
 
+  // Calendar day on the teacher's device (not UTC), e.g. "2026-12-05".
+  const localDay = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // Minutes for display: under a minute of practice shows as "<1", not 0.
+  const fmtMin = m => (m > 0 && m < 1 ? '\u2066<1\u2069' : String(Math.round(m || 0)));
+  const mistakes = n => (n === 1 ? 'טעות אחת' : `${n} טעויות`);
   function ago(ts) {
     if (!ts) return 'אף פעם';
-    const d = Math.floor((Date.now() - new Date(ts).getTime()) / DAY);
+    const d = Math.round((new Date(localDay(Date.now()) + 'T12:00') - new Date(localDay(ts) + 'T12:00')) / DAY);
     if (d <= 0) return 'היום';
     if (d === 1) return 'אתמול';
     if (d < 30) return `לפני ${d} ימים`;
@@ -257,7 +262,7 @@
         h('h2', null, `שלום ${me.display_name} 👋`),
         data.length ? h('div', { class: 'class-list' }, data.map(c => h('a', { class: 'class-item', href: `#/class/${c.id}` },
           h('span', { style: 'font-size:1.6rem' }, '🏫'),
-          h('span', { class: 'grow' }, h('b', null, c.name), h('div', { class: 'muted small' }, `${counts[c.id] || 0} תלמידים`)),
+          h('span', { class: 'grow' }, h('b', null, c.name), h('div', { class: 'muted small' }, (counts[c.id] === 1 ? 'תלמיד אחד' : `${counts[c.id] || 0} תלמידים`))),
           h('span', { class: 'code' }, c.join_code))))
           : h('p', { class: 'muted' }, 'עוד אין כיתות. צרו כיתה ראשונה — התלמידים יצטרפו עם הקוד שלה.')),
       h('div', { class: 'card' },
@@ -302,7 +307,7 @@
       return {
         ...s, state: st ? st.state : null, xp: st ? st.xp : 0, streak: st ? st.streak : 0,
         words: st ? st.words_known : 0, lessons: st ? st.lessons_done : 0,
-        minutes7: Math.round(minutes.get(s.id) || 0), unit: currentUnit(st && st.state)
+        minutes7: minutes.get(s.id) || 0, unit: currentUnit(st && st.state)
       };
     });
     return { cls: cls.data, rows };
@@ -349,12 +354,13 @@
       return;
     }
     const activeWeek = rows.filter(r => r.last_active && Date.now() - new Date(r.last_active) < 7 * DAY).length;
-    const avg = k => Math.round(rows.reduce((n, r) => n + (r[k] || 0), 0) / rows.length);
+    const mean = k => rows.reduce((n, r) => n + (r[k] || 0), 0) / rows.length;
+    const avg = k => Math.round(mean(k));
     body.append(h('div', { class: 'stats-grid' },
       h('div', { class: 'stat' }, h('b', null, `${activeWeek}/${rows.length}`), 'פעילים השבוע'),
       h('div', { class: 'stat' }, h('b', null, avg('words')), 'מילים בממוצע'),
       h('div', { class: 'stat' }, h('b', null, avg('lessons')), 'שיעורים בממוצע'),
-      h('div', { class: 'stat' }, h('b', null, avg('minutes7')), 'דקות בממוצע השבוע')));
+      h('div', { class: 'stat' }, h('b', null, fmtMin(mean('minutes7'))), 'דקות בממוצע השבוע')));
 
     const cols = [
       ['username', 'תלמיד'], ['last_active', 'פעילות אחרונה'], ['unit', 'שלב נוכחי'], ['lessons', 'שיעורים'],
@@ -370,11 +376,11 @@
       });
       tbody.replaceChildren(...sorted.map(r => h('tr', { onclick: () => { location.hash = `#/student/${r.id}`; } },
         h('td', { class: 'name', 'data-label': 'תלמיד' }, r.username, Object.keys(r.accommodations || {}).length ? ' ♿' : ''),
-        h('td', { 'data-label': 'פעילות אחרונה' }, h('span', { class: 'dot ' + activityDot(r.last_active) }), ago(r.last_active)),
+        h('td', { 'data-label': 'פעילות אחרונה' }, h('span', null, h('span', { class: 'dot ' + activityDot(r.last_active) }), ago(r.last_active))),
         h('td', { 'data-label': 'שלב נוכחי' }, r.unit),
         h('td', { class: 'num', 'data-label': 'שיעורים' }, r.lessons),
         h('td', { class: 'num', 'data-label': 'מילים' }, r.words),
-        h('td', { class: 'num', 'data-label': 'דקות (7 ימים)' }, r.minutes7),
+        h('td', { class: 'num', 'data-label': 'דקות (7 ימים)' }, fmtMin(r.minutes7)),
         h('td', { class: 'num', 'data-label': 'רצף' }, r.streak ? '🔥 ' + r.streak : '—'),
         h('td', { class: 'num', 'data-label': 'XP' }, r.xp))));
     };
@@ -393,7 +399,7 @@
     const header = ['תלמיד', 'פעילות אחרונה', 'שלב נוכחי', 'שיעורים', 'מילים', 'דקות 7 ימים', 'רצף', 'XP', ...SKILLS.map(([, l]) => l + ' %')];
     const lines = rows.map(r => {
       const skills = (r.state && r.state.skills) || {};
-      return [r.username, r.last_active ? new Date(r.last_active).toLocaleString('he-IL') : '', r.unit, r.lessons, r.words, r.minutes7, r.streak, r.xp,
+      return [r.username, r.last_active ? new Date(r.last_active).toLocaleString('he-IL') : '', r.unit, r.lessons, r.words, Math.round(r.minutes7), r.streak, r.xp,
         ...SKILLS.map(([k]) => { const s = skills[k]; const n = s ? s.ok + s.bad : 0; return n ? Math.round(100 * s.ok / n) : ''; })];
     });
     download(`${cls.name}-${new Date().toISOString().slice(0, 10)}.csv`, [header, ...lines].map(l => l.map(csvCell).join(',')).join('\n'));
@@ -519,9 +525,9 @@
     app.querySelector('.t-top a').setAttribute('href', `#/class/${stu.class_id}`);
 
     // Minutes per day, last 7 days
-    const days = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - (6 - i) * DAY); return d.toISOString().slice(0, 10); });
+    const days = [...Array(7)].map((_, i) => { return localDay(Date.now() - (6 - i) * DAY); });
     const perDay = Object.fromEntries(days.map(d => [d, 0]));
-    for (const l of lr.data) { const d = l.at.slice(0, 10); if (d in perDay) perDay[d] += (l.seconds || 0) / 60; }
+    for (const l of lr.data) { const d = localDay(l.at); if (d in perDay) perDay[d] += (l.seconds || 0) / 60; }
     const maxMin = Math.max(10, ...Object.values(perDay));
 
     const skills = (state && state.skills) || {};
@@ -535,7 +541,7 @@
 
     main.replaceChildren(
       h('div', { class: 'card' },
-        h('div', { class: 'muted small' }, stu.classes ? stu.classes.name : '', ' · הצטרף ', ago(stu.created_at), ' · פעילות אחרונה: ', ago(stu.last_active)),
+        h('div', { class: 'muted small' }, h('bdi', null, stu.classes ? stu.classes.name : ''), ' · הצטרף ', ago(stu.created_at), ' · פעילות אחרונה: ', ago(stu.last_active)),
         h('h2', { style: 'margin-top:6px' }, currentUnit(state)),
         h('div', { class: 'stats-grid' },
           h('div', { class: 'stat' }, h('b', null, save.lessons_done || 0), 'שיעורים'),
@@ -553,12 +559,12 @@
         h('div', { class: 'bars' }, days.map(d => h('div', { class: 'bar-row' },
           h('span', { class: 'small' }, new Date(d + 'T12:00').toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' })),
           h('div', { class: 'bar' }, h('div', { style: `width:${Math.round(100 * perDay[d] / maxMin)}%` })),
-          h('span', { class: 'muted small' }, Math.round(perDay[d]) + ' דק׳'))))),
+          h('span', { class: 'muted small' }, fmtMin(perDay[d]) + ' דק׳'))))),
       h('div', { class: 'card' },
         h('h2', null, 'קשיים'),
         weak.length ? h('ul', { class: 'list' }, weak.map(([id, n]) => {
           const it = BY_ID.get(id);
-          return h('li', null, h('span', null, it ? en(it.en) : id, it ? h('span', { class: 'muted' }, ' — ', it.he) : ''), h('span', { class: 'muted small' }, `${n} טעויות`));
+          return h('li', null, h('span', null, it ? en(it.en) : id, it ? h('span', { class: 'muted' }, ' — ', it.he) : ''), h('span', { class: 'muted small' }, mistakes(n)));
         })) : h('p', { class: 'muted' }, 'אין מילים שחוזרות על עצמן בטעויות.'),
         h('h3', null, 'שיעורים אחרונים'),
         lr.data.length ? h('ul', { class: 'list' }, lr.data.slice(0, 10).map(l => h('li', null,
