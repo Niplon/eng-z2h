@@ -9,9 +9,10 @@ const PH = UNITS.filter(u => u.kind === 'phonics');
 const poolFor = unit => UNITS.slice(0, UNITS.indexOf(unit)).filter(u => u.kind === 'phonics').flatMap(u => u.items);
 const allLessons = () => PH.flatMap(unit => Array.from({ length: E.lessonCount(unit) }, (_, li) => ({ unit, li })));
 
-test('phonics units sit between the ABCs and the first word unit, in the roadmap order', () => {
+test('phonics units alternate with the word units after the ABCs, in the roadmap order', () => {
   const ids = UNITS.map(u => u.id);
-  assert.deepEqual(ids.slice(0, 12), ['abc1', 'abc2', 'ph1', 'ph2', 'ph3', 'ph4', 'ph5', 'ph6', 'ph7', 'ph8', 'ph9', 'greet']);
+  assert.deepEqual(ids.slice(0, 20), ['abc1', 'abc2', 'ph1', 'greet', 'ph2', 'numbers', 'ph3', 'colors', 'ph4', 'family',
+    'ph5', 'food', 'ph6', 'animals', 'ph7', 'home', 'ph8', 'verbs', 'ph9', 'tobe']);
   // Letter-sound groups: s a t p i n → m d g o c k → e u r h b f l → j v w x y z q
   const sounds = PH.slice(0, 4).map(u => u.items.filter(i => i.kind === 'sound').map(i => i.en).join(''));
   assert.deepEqual(sounds, ['satpin', 'mdgock', 'eurhbfl', 'jvwxyzq']);
@@ -94,12 +95,19 @@ test('review of weak sound items uses sound exercises', () => {
   for (const e of ex.filter(e => e.item.kind === 'sound')) assert.ok(['sound', 'soundpic'].includes(e.dir));
 });
 
-test('students already past the ABCs skip the new phonics units; others go through them', () => {
-  const phIds = PH.map(u => u.id);
-  assert.deepEqual(E.legacyPhonicsSkips({ greet: [3, 2] }, UNITS), phIds);
+test('students already in the word units keep their place; phonics ahead of them is new material', () => {
+  const idx = id => UNITS.findIndex(u => u.id === id);
+  // Was in "family": the phonics units before it are skipped, ph5 onwards are not.
+  assert.deepEqual(E.legacyPhonicsSkips({ greet: [3], numbers: [3], colors: [3], family: [2] }, UNITS), ['ph1', 'ph2', 'ph3', 'ph4']);
   assert.deepEqual(E.legacyPhonicsSkips({ abc1: [3, 3, 3, 3, 2], abc2: [1] }, UNITS), []);
   assert.deepEqual(E.legacyPhonicsSkips({}, UNITS), []);
+  // A student who played ph1 normally isn't touched.
+  assert.deepEqual(E.legacyPhonicsSkips({ ph1: [3, 3, 3, 3, 3], greet: [3] }, UNITS), []);
   // Unlocking then flows straight to their next word lesson.
-  const progress = { abc1: [3, 3, 3, 3, 3], abc2: [3, 3, 3, 3, 3], greet: [3] };
-  assert.equal(E.isUnlocked(progress, UNITS, UNITS.findIndex(u => u.id === 'greet'), 1, phIds), true);
+  const progress = { abc1: [3, 3, 3, 3, 3], abc2: [3, 3, 3, 3, 3], greet: [3, 3, 3, 3] };
+  const skips = E.legacyPhonicsSkips(progress, UNITS);
+  assert.deepEqual(skips, ['ph1']);
+  assert.equal(E.isUnlocked(progress, UNITS, idx('greet'), 1, skips), true);
+  assert.equal(E.isUnlocked(progress, UNITS, idx('ph2'), 0, skips), true, 'next comes ph2');
+  assert.equal(E.isUnlocked(progress, UNITS, idx('numbers'), 0, skips), false);
 });

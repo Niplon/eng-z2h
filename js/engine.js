@@ -485,15 +485,15 @@
   }
 
   /**
-   * The phonics units were added in front of the word units (R2). Students who had already moved past
-   * them keep their place: return the phonics units to count as done for them.
+   * The phonics units were added among the existing units (R2). A student who had already reached a later
+   * unit keeps their place: phonics units before the furthest unit they've played count as done for them.
+   * Phonics units further on are new material they go through.
    */
   function legacyPhonicsSkips(progress, units) {
-    const ph = units.filter(u => u.kind === 'phonics');
-    if (!ph.length) return [];
-    const last = units.indexOf(ph[ph.length - 1]);
-    const movedOn = units.slice(last + 1).some(u => (progress[u.id] || []).some(Boolean));
-    return movedOn ? ph.filter(u => !(progress[u.id] || []).filter(Boolean).length).map(u => u.id) : [];
+    let furthest = -1;
+    units.forEach((u, i) => { if (u.kind !== 'phonics' && (progress[u.id] || []).some(Boolean)) furthest = i; });
+    return units.slice(0, Math.max(0, furthest))
+      .filter(u => u.kind === 'phonics' && !(progress[u.id] || []).some(Boolean)).map(u => u.id);
   }
 
   const api = {

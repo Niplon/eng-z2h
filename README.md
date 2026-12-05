@@ -17,7 +17,7 @@ Speaking exercises use speech recognition where the browser supports it (Chrome,
 
 ## How it works
 
-- **27 units, 120 short lessons** (at most 12 steps each), including a 9-unit phonics track. Each unit opens with a Hebrew grammar tip, introduces 3–4 new items per lesson, and ends with a challenge. The path runs from the alphabet and letter sounds (phonics: sounds through keywords and pictures, blending, letter tiles, long vowels, sight words) through everyday vocabulary to *to be*, tenses, questions, travel phrases and conversational expressions.
+- **27 units, 120 short lessons** (at most 12 steps each), including a 9-unit phonics track that alternates with the word units. Each unit opens with a Hebrew grammar tip, introduces 3–4 new items per lesson, and ends with a challenge. The path runs from the alphabet and letter sounds (phonics: sounds through keywords and pictures, blending, letter tiles, long vowels, sight words) through everyday vocabulary to *to be*, tenses, questions, travel phrases and conversational expressions.
 - **Exercise types:**
   - new-item card with audio (normal and slow 🐢)
   - multiple choice: English→Hebrew, Hebrew→English, listen→meaning, and the English-only listen→pick-what-you-heard

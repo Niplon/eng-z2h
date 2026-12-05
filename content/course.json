@@ -118,6 +118,29 @@
       ]
     },
     {
+      "id": "greet",
+      "title": "ברכות ונימוסים",
+      "icon": "👋",
+      "kind": "words",
+      "tip": {
+        "he": "Hello = שלום (בפגישה), Goodbye = שלום (בפרידה). Please ו-Thank you הן המילים הכי חשובות באנגלית!"
+      },
+      "items": [
+        "greet.hello",
+        "greet.hi",
+        "greet.goodbye",
+        "greet.please",
+        "greet.thank-you",
+        "greet.yes",
+        "greet.no",
+        "greet.sorry",
+        "greet.excuse-me",
+        "greet.good-morning",
+        "greet.good-night",
+        "greet.welcome"
+      ]
+    },
+    {
       "id": "ph2",
       "title": "צלילים 2: m d g o c k",
       "icon": "🐶",
@@ -139,6 +162,29 @@
         "ph2.cap",
         "ph2.pot",
         "ph2.kid"
+      ]
+    },
+    {
+      "id": "numbers",
+      "title": "מספרים",
+      "icon": "🔢",
+      "kind": "words",
+      "tip": {
+        "he": "המספרים 13–19 נגמרים ב-teen (טִין): thirteen, fourteen... העשרות נגמרות ב-ty: twenty, thirty."
+      },
+      "items": [
+        "numbers.one",
+        "numbers.two",
+        "numbers.three",
+        "numbers.four",
+        "numbers.five",
+        "numbers.six",
+        "numbers.seven",
+        "numbers.eight",
+        "numbers.nine",
+        "numbers.ten",
+        "numbers.twenty",
+        "numbers.hundred"
       ]
     },
     {
@@ -167,6 +213,28 @@
       ]
     },
     {
+      "id": "colors",
+      "title": "צבעים",
+      "icon": "🎨",
+      "kind": "words",
+      "tip": {
+        "he": "באנגלית שם התואר בא לפני שם העצם: a red car = מכונית אדומה."
+      },
+      "items": [
+        "colors.red",
+        "colors.blue",
+        "colors.green",
+        "colors.yellow",
+        "colors.black",
+        "colors.white",
+        "colors.orange",
+        "colors.pink",
+        "colors.purple",
+        "colors.brown",
+        "colors.gray"
+      ]
+    },
+    {
       "id": "ph4",
       "title": "צלילים 4: j v w x y z q",
       "icon": "🦊",
@@ -192,6 +260,29 @@
       ]
     },
     {
+      "id": "family",
+      "title": "משפחה ואנשים",
+      "icon": "👨‍👩‍👧",
+      "kind": "words",
+      "tip": {
+        "he": "בשביל \"שלי\" אומרים my לפני המילה: my mother = אמא שלי."
+      },
+      "items": [
+        "family.mother",
+        "family.father",
+        "family.brother",
+        "family.sister",
+        "family.cousin",
+        "family.friend",
+        "family.man",
+        "family.woman",
+        "family.boy",
+        "family.girl",
+        "family.family",
+        "family.children"
+      ]
+    },
+    {
       "id": "ph5",
       "title": "צירופי עיצורים: st, fr, pl",
       "icon": "🐸",
@@ -211,6 +302,29 @@
         "ph5.nest",
         "ph5.milk",
         "ph5.hand"
+      ]
+    },
+    {
+      "id": "food",
+      "title": "אוכל ושתייה",
+      "icon": "🍎",
+      "kind": "words",
+      "tip": {
+        "he": "לפני מילה שמתחילה בתנועה משתמשים ב-an: an apple, an egg. אחרת a: a banana."
+      },
+      "items": [
+        "food.water",
+        "food.bread",
+        "food.apple",
+        "food.milk",
+        "food.coffee",
+        "food.tea",
+        "food.egg",
+        "food.cheese",
+        "food.chicken",
+        "food.rice",
+        "food.juice",
+        "food.breakfast"
       ]
     },
     {
@@ -237,6 +351,28 @@
       ]
     },
     {
+      "id": "animals",
+      "title": "חיות",
+      "icon": "🐶",
+      "kind": "words",
+      "tip": {
+        "he": "רבים באנגלית: מוסיפים s בסוף. a cat → two cats. יש יוצאי דופן: mouse → mice."
+      },
+      "items": [
+        "animals.dog",
+        "animals.cat",
+        "animals.bird",
+        "animals.fish",
+        "animals.horse",
+        "animals.cow",
+        "animals.lion",
+        "animals.monkey",
+        "animals.elephant",
+        "animals.mouse",
+        "animals.snake"
+      ]
+    },
+    {
       "id": "ph7",
       "title": "תנועות ארוכות: a_e, ai, ee, oa, igh",
       "icon": "🎂",
@@ -260,6 +396,29 @@
       ]
     },
     {
+      "id": "home",
+      "title": "בבית ובעיר",
+      "icon": "🏠",
+      "kind": "words",
+      "tip": {
+        "he": "the = ה׳ הידיעה. the house = הבית. a house = בית (כלשהו)."
+      },
+      "items": [
+        "home.house",
+        "home.door",
+        "home.window",
+        "home.table",
+        "home.chair",
+        "home.bed",
+        "home.car",
+        "home.street",
+        "home.school",
+        "home.shop",
+        "home.city",
+        "home.book"
+      ]
+    },
+    {
       "id": "ph8",
       "title": "ar, ir, or וסיומות",
       "icon": "🚗",
@@ -280,6 +439,31 @@
         "ph8.jumping",
         "ph8.played",
         "ph8.boxes"
+      ]
+    },
+    {
+      "id": "verbs",
+      "title": "פעלים בסיסיים",
+      "icon": "🏃",
+      "kind": "words",
+      "tip": {
+        "he": "פועל בסיסי באנגלית בא עם to: to eat = לאכול. אחרי I/you/we/they משתמשים בו כמו שהוא: I eat."
+      },
+      "items": [
+        "verbs.eat",
+        "verbs.drink",
+        "verbs.go",
+        "verbs.come",
+        "verbs.see",
+        "verbs.want",
+        "verbs.like",
+        "verbs.have",
+        "verbs.speak",
+        "verbs.read",
+        "verbs.write",
+        "verbs.sleep",
+        "verbs.work",
+        "verbs.learn"
       ]
     },
     {
@@ -321,190 +505,6 @@
         "ph9.because",
         "ph9.friend",
         "ph9.people"
-      ]
-    },
-    {
-      "id": "greet",
-      "title": "ברכות ונימוסים",
-      "icon": "👋",
-      "kind": "words",
-      "tip": {
-        "he": "Hello = שלום (בפגישה), Goodbye = שלום (בפרידה). Please ו-Thank you הן המילים הכי חשובות באנגלית!"
-      },
-      "items": [
-        "greet.hello",
-        "greet.hi",
-        "greet.goodbye",
-        "greet.please",
-        "greet.thank-you",
-        "greet.yes",
-        "greet.no",
-        "greet.sorry",
-        "greet.excuse-me",
-        "greet.good-morning",
-        "greet.good-night",
-        "greet.welcome"
-      ]
-    },
-    {
-      "id": "numbers",
-      "title": "מספרים",
-      "icon": "🔢",
-      "kind": "words",
-      "tip": {
-        "he": "המספרים 13–19 נגמרים ב-teen (טִין): thirteen, fourteen... העשרות נגמרות ב-ty: twenty, thirty."
-      },
-      "items": [
-        "numbers.one",
-        "numbers.two",
-        "numbers.three",
-        "numbers.four",
-        "numbers.five",
-        "numbers.six",
-        "numbers.seven",
-        "numbers.eight",
-        "numbers.nine",
-        "numbers.ten",
-        "numbers.twenty",
-        "numbers.hundred"
-      ]
-    },
-    {
-      "id": "colors",
-      "title": "צבעים",
-      "icon": "🎨",
-      "kind": "words",
-      "tip": {
-        "he": "באנגלית שם התואר בא לפני שם העצם: a red car = מכונית אדומה."
-      },
-      "items": [
-        "colors.red",
-        "colors.blue",
-        "colors.green",
-        "colors.yellow",
-        "colors.black",
-        "colors.white",
-        "colors.orange",
-        "colors.pink",
-        "colors.purple",
-        "colors.brown",
-        "colors.gray"
-      ]
-    },
-    {
-      "id": "family",
-      "title": "משפחה ואנשים",
-      "icon": "👨‍👩‍👧",
-      "kind": "words",
-      "tip": {
-        "he": "בשביל \"שלי\" אומרים my לפני המילה: my mother = אמא שלי."
-      },
-      "items": [
-        "family.mother",
-        "family.father",
-        "family.brother",
-        "family.sister",
-        "family.cousin",
-        "family.friend",
-        "family.man",
-        "family.woman",
-        "family.boy",
-        "family.girl",
-        "family.family",
-        "family.children"
-      ]
-    },
-    {
-      "id": "food",
-      "title": "אוכל ושתייה",
-      "icon": "🍎",
-      "kind": "words",
-      "tip": {
-        "he": "לפני מילה שמתחילה בתנועה משתמשים ב-an: an apple, an egg. אחרת a: a banana."
-      },
-      "items": [
-        "food.water",
-        "food.bread",
-        "food.apple",
-        "food.milk",
-        "food.coffee",
-        "food.tea",
-        "food.egg",
-        "food.cheese",
-        "food.chicken",
-        "food.rice",
-        "food.juice",
-        "food.breakfast"
-      ]
-    },
-    {
-      "id": "animals",
-      "title": "חיות",
-      "icon": "🐶",
-      "kind": "words",
-      "tip": {
-        "he": "רבים באנגלית: מוסיפים s בסוף. a cat → two cats. יש יוצאי דופן: mouse → mice."
-      },
-      "items": [
-        "animals.dog",
-        "animals.cat",
-        "animals.bird",
-        "animals.fish",
-        "animals.horse",
-        "animals.cow",
-        "animals.lion",
-        "animals.monkey",
-        "animals.elephant",
-        "animals.mouse",
-        "animals.snake"
-      ]
-    },
-    {
-      "id": "home",
-      "title": "בבית ובעיר",
-      "icon": "🏠",
-      "kind": "words",
-      "tip": {
-        "he": "the = ה׳ הידיעה. the house = הבית. a house = בית (כלשהו)."
-      },
-      "items": [
-        "home.house",
-        "home.door",
-        "home.window",
-        "home.table",
-        "home.chair",
-        "home.bed",
-        "home.car",
-        "home.street",
-        "home.school",
-        "home.shop",
-        "home.city",
-        "home.book"
-      ]
-    },
-    {
-      "id": "verbs",
-      "title": "פעלים בסיסיים",
-      "icon": "🏃",
-      "kind": "words",
-      "tip": {
-        "he": "פועל בסיסי באנגלית בא עם to: to eat = לאכול. אחרי I/you/we/they משתמשים בו כמו שהוא: I eat."
-      },
-      "items": [
-        "verbs.eat",
-        "verbs.drink",
-        "verbs.go",
-        "verbs.come",
-        "verbs.see",
-        "verbs.want",
-        "verbs.like",
-        "verbs.have",
-        "verbs.speak",
-        "verbs.read",
-        "verbs.write",
-        "verbs.sleep",
-        "verbs.work",
-        "verbs.learn"
       ]
     },
     {
